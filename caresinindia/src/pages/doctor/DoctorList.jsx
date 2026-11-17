@@ -8,7 +8,8 @@ import {
   X,
 } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 
 import Container from '../../components/common/Container';
 import { DOCTORS_DATA, HOSPITALS_LIST, SPECIALITIES_LIST } from '../../data/doctorsData';
@@ -17,6 +18,10 @@ import CallbackModal from './CallbackModal';
 import DoctorCard from './DoctorCard';
 
 const DoctorList = ({ isBookingMode = false }) => {
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const [searchParams] = useSearchParams();
   const initialSpeciality = searchParams.get('speciality') || 'All Specialities';
   const initialHospital = searchParams.get('hospital') || 'All Hospitals';
@@ -29,6 +34,14 @@ const DoctorList = ({ isBookingMode = false }) => {
   // Modals state
   const [bookingDoctor, setBookingDoctor] = useState(null);
   const [callbackDoctor, setCallbackDoctor] = useState(null);
+
+  const handleBook = (doctor) => {
+    if (!isAuthenticated) {
+      navigate('/login', { state: { from: location } });
+      return;
+    }
+    setBookingDoctor(doctor);
+  };
 
   // Filter & Search Logic
   const filteredDoctors = useMemo(() => {
@@ -251,7 +264,7 @@ const DoctorList = ({ isBookingMode = false }) => {
                 <DoctorCard
                   key={doctor.id}
                   doctor={doctor}
-                  onBook={(doc) => setBookingDoctor(doc)}
+                  onBook={handleBook}
                   onCallback={(doc) => setCallbackDoctor(doc)}
                 />
               ))}

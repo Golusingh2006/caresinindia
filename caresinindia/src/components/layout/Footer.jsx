@@ -35,7 +35,7 @@ function Footer() {
             <h3 className="font-semibold text-white">For Patients</h3>
 
             <div className="mt-4 flex flex-col gap-3 text-sm">
-              <Link to="/login">Login</Link>
+              <Link to="/">Login</Link>
               <Link to="/register">Register</Link>
               <Link to="/appointments">My Appointments</Link>
             </div>
@@ -45,15 +45,15 @@ function Footer() {
             <h3 className="font-semibold text-white">Contact</h3>
 
             <div className="mt-4 space-y-3 text-sm text-slate-400">
-              <p>📞 +91 1800 000 000</p>
-              <p>✉️ support@healthcare.com</p>
+              <p>📞 +91 9334688382</p>
+              <p>✉️ golusingh1@zohomail.in</p>
               <p>📍 India</p>
             </div>
           </div>
         </div>
 
         <div className="mt-10 border-t border-slate-800 pt-6 text-center text-sm text-slate-500">
-          © {currentYear} HealthCare+. All rights reserved.
+          © {currentYear} Hii This is My Personal Project .
         </div>
       </Container>
     </footer>

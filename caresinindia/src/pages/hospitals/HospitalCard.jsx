@@ -85,14 +85,14 @@ const HospitalCard = ({ hospital, onQuickCall, onQuickMap }) => {
       <div className="mt-5 pt-3.5 border-t border-slate-100 space-y-2">
         <div className="grid grid-cols-2 gap-2">
           {/* Quick Call Button */}
-          <button
+          {/* <button
             type="button"
             onClick={() => onQuickCall(hospital)}
             className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:border-[#e05638] hover:bg-[#fceae6] hover:text-[#b9381e] transition active:scale-98"
           >
             <Phone className="h-3.5 w-3.5 text-[#e05638]" />
             <span>Call Desk</span>
-          </button>
+          </button> */}
 
           {/* View Hospital Details Link */}
           <Link

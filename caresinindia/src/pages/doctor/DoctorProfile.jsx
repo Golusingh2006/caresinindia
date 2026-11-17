@@ -22,7 +22,8 @@ import {
   Video,
 } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 
 import Container from '../../components/common/Container';
 import { DOCTORS_DATA } from '../../data/doctorsData';
@@ -41,6 +42,8 @@ const getInitialDate = () => {
 const DoctorProfile = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const { isAuthenticated } = useAuth();
 
   // Find doctor by route ID or fallback to first
   const doctor = useMemo(() => {
@@ -230,7 +233,13 @@ const DoctorProfile = () => {
 
                 <button
                   type="button"
-                  onClick={() => setIsBookingModalOpen(true)}
+                  onClick={() => {
+                    if (!isAuthenticated) {
+                      navigate('/login', { state: { from: location } });
+                      return;
+                    }
+                    setIsBookingModalOpen(true);
+                  }}
                   className="rounded-2xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-blue-600/30 transition hover:bg-blue-700"
                 >
                   Book Instant OPD

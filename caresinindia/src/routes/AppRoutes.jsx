@@ -11,7 +11,9 @@ import HospitalDetail from '../pages/hospitals/HospitalDetail';
 import HospitalList from '../pages/hospitals/HospitalList';
 import SpecialistDetail from '../pages/specialist/SpecialistDetail';
 import SpecialistList from '../pages/specialist/SpecialistList';
-
+import Login from '../../register/Login';
+import Register from '../../register/Register';
+import ProtectedRoute from '../components/auth/ProtectedRoute';
 function PlaceholderPage({ title }) {
   return (
     <section className="mx-auto flex min-h-[70vh] max-w-7xl items-center px-4">
@@ -35,9 +37,23 @@ function AppRoutes() {
       <Route
         path="/profile"
         element={
-          <MainLayout>
-            <ProfilePage />
-          </MainLayout>
+          <ProtectedRoute>
+            <MainLayout>
+              <ProfilePage />
+            </MainLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Role-protected route for Doctors */}
+      <Route
+        path="/doctor/dashboard"
+        element={
+          <ProtectedRoute allowedRoles={['doctor', 'doctor/hospital', 'admin']}>
+            <MainLayout>
+              <PlaceholderPage title="Doctor Dashboard (Authorized Access Only)" />
+            </MainLayout>
+          </ProtectedRoute>
         }
       />
 
@@ -80,9 +96,11 @@ function AppRoutes() {
       <Route
         path="/doctors/:id"
         element={
-          <MainLayout>
-            <DoctorProfile />
-          </MainLayout>
+          <ProtectedRoute>
+            <MainLayout>
+              <DoctorProfile />
+            </MainLayout>
+          </ProtectedRoute>
         }
       />
 
@@ -98,18 +116,22 @@ function AppRoutes() {
       <Route
         path="/hospitals/:id"
         element={
-          <MainLayout>
-            <HospitalDetail />
-          </MainLayout>
+          <ProtectedRoute>
+            <MainLayout>
+              <HospitalDetail />
+            </MainLayout>
+          </ProtectedRoute>
         }
       />
 
       <Route
         path="/hospital/:id"
         element={
-          <MainLayout>
-            <HospitalDetail />
-          </MainLayout>
+          <ProtectedRoute>
+            <MainLayout>
+              <HospitalDetail />
+            </MainLayout>
+          </ProtectedRoute>
         }
       />
 
@@ -126,45 +148,55 @@ function AppRoutes() {
       <Route 
         path="/specialist"
         element={
-          <MainLayout>
-            <SpecialistList />
-          </MainLayout>
+          <ProtectedRoute>
+            <MainLayout>
+              <SpecialistList />
+            </MainLayout>
+          </ProtectedRoute>
         }
       />
 
       <Route 
         path="/specialists"
         element={
-          <MainLayout>
-            <SpecialistList />
-          </MainLayout>
+          <ProtectedRoute>
+            <MainLayout>
+              <SpecialistList />
+            </MainLayout>
+          </ProtectedRoute>
         }
       />
 
       <Route 
         path="/specialities/:id"
         element={
-          <MainLayout>
-            <SpecialistDetail />
-          </MainLayout>
+          <ProtectedRoute>
+            <MainLayout>
+              <SpecialistDetail />
+            </MainLayout>
+          </ProtectedRoute>
         }
       />
 
       <Route 
         path="/specialist/:id"
         element={
-          <MainLayout>
-            <SpecialistDetail />
-          </MainLayout>
+          <ProtectedRoute>
+            <MainLayout>
+              <SpecialistDetail />
+            </MainLayout>
+          </ProtectedRoute>
         }
       />
 
       <Route
         path="/book-appointment"
         element={
-          <MainLayout>
-            <DoctorList isBookingMode={true} />
-          </MainLayout>
+          <ProtectedRoute>
+            <MainLayout>
+              <DoctorList isBookingMode={true} />
+            </MainLayout>
+          </ProtectedRoute>
         }
       />
 
@@ -172,7 +204,7 @@ function AppRoutes() {
         path="/login"
         element={
           <MainLayout>
-            <PlaceholderPage title="Login" />
+            <Login/>
           </MainLayout>
         }
       />
@@ -181,7 +213,7 @@ function AppRoutes() {
         path="/register"
         element={
           <MainLayout>
-            <PlaceholderPage title="Create Account" />
+            <Register/>
           </MainLayout>
         }
       />

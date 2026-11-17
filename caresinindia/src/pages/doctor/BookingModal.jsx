@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import React, { useState } from 'react';
 import AppointmentCalendar from './AppointmentCalendar';
+import { useAuth } from '../../context/AuthContext';
 
 const getInitialDate = () => {
   const d = new Date();
@@ -19,12 +20,13 @@ const getInitialDate = () => {
 };
 
 const BookingModal = ({ doctor, isOpen, onClose }) => {
+  const { user } = useAuth();
   const [selectedDate, setSelectedDate] = useState(getInitialDate);
   const [selectedSlot, setSelectedSlot] = useState('10:30 AM');
   const [consultType, setConsultType] = useState('hospital'); // 'hospital' or 'video'
-  const [patientName, setPatientName] = useState('');
-  const [patientPhone, setPatientPhone] = useState('');
-  const [patientEmail, setPatientEmail] = useState('');
+  const [patientName, setPatientName] = useState(() => user?.name || '');
+  const [patientPhone, setPatientPhone] = useState(() => user?.contact || '');
+  const [patientEmail, setPatientEmail] = useState(() => user?.email || '');
   const [patientAge, setPatientAge] = useState('');
   const [symptoms, setSymptoms] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);

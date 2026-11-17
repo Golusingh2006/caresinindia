@@ -6,6 +6,7 @@ import logo from '../../assets/logo.svg';
 import Button from '../common/Button';
 import Container from '../common/Container';
 import SpecialistMegaMenu from '../../pages/specialist/SpecialistMegaMenu';
+import { useAuth } from '../../context/AuthContext';
 
 const navigationLinks = [
   { label: 'Home', path: '/' },
@@ -16,6 +17,7 @@ const navigationLinks = [
 ];
 
 function Header() {
+  const { user, isAuthenticated, role, logout } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSpecialtyMegaMenuOpen, setIsSpecialtyMegaMenuOpen] = useState(false);
   const megaMenuRef = useRef(null);
@@ -111,20 +113,46 @@ function Header() {
 
           {/* Desktop Actions */}
           <div className="hidden items-center gap-4 md:flex">
-            <Link
-              to="/profile"
-              className="flex items-center gap-1.5 text-sm font-semibold text-slate-700 transition-colors hover:text-blue-600"
-            >
-              <User size={18} />
-              Profile
-            </Link>
+            {isAuthenticated ? (
+              <>
+                <Link
+                  to="/profile"
+                  className="flex items-center gap-1.5 text-sm font-semibold text-slate-700 transition-colors hover:text-blue-600"
+                >
+                  <User size={18} />
+                  <span>{user?.name?.split(' ')[0] || 'Profile'}</span>
+                  {role && (
+                    <span className="ml-1 px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-indigo-100 text-indigo-700">
+                      {role}
+                    </span>
+                  )}
+                </Link>
 
-            <Link
-              to="/login"
-              className="text-sm font-semibold text-slate-700 hover:text-blue-600"
-            >
-              Login
-            </Link>
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="text-sm font-semibold text-red-600 hover:text-red-700 cursor-pointer transition-colors"
+                >
+                  Logout
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="text-sm font-semibold text-slate-700 hover:text-blue-600 transition-colors"
+                >
+                  Login
+                </Link>
+
+                <Link
+                  to="/register"
+                  className="text-sm font-semibold text-indigo-600 hover:text-indigo-700 transition-colors"
+                >
+                  Sign Up
+                </Link>
+              </>
+            )}
 
             <Link to="/book-appointment">
               <Button>Book Appointment</Button>
@@ -158,22 +186,48 @@ function Header() {
               ))}
 
               <div className="border-t border-slate-100 pt-3 flex flex-col gap-3">
-                <Link
-                  to="/profile"
-                  className="flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-blue-600"
-                  onClick={() => setIsMenuOpen(false)}
-                >
-                  <User size={18} />
-                  Profile
-                </Link>
-
-                <Link
-                  to="/login"
-                  className="text-sm font-semibold text-slate-700 hover:text-blue-600"
-                  onClick={() => setIsMenuOpen(false)}
-                >
-                  Login
-                </Link>
+                {isAuthenticated ? (
+                  <>
+                    <div className="px-1 text-xs text-slate-500 font-medium">
+                      Signed in as <strong>{user?.name}</strong> ({role})
+                    </div>
+                    <Link
+                      to="/profile"
+                      className="flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-blue-600"
+                      onClick={() => setIsMenuOpen(false)}
+                    >
+                      <User size={18} />
+                      Profile
+                    </Link>
+                    <button
+                      type="button"
+                      className="text-left text-sm font-semibold text-red-600 hover:text-red-700 py-1 cursor-pointer"
+                      onClick={() => {
+                        logout();
+                        setIsMenuOpen(false);
+                      }}
+                    >
+                      Logout
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      to="/login"
+                      className="text-sm font-semibold text-slate-700 hover:text-blue-600"
+                      onClick={() => setIsMenuOpen(false)}
+                    >
+                      Login
+                    </Link>
+                    <Link
+                      to="/register"
+                      className="text-sm font-semibold text-indigo-600 hover:text-indigo-700"
+                      onClick={() => setIsMenuOpen(false)}
+                    >
+                      Sign Up
+                    </Link>
+                  </>
+                )}
 
                 <Link
                   to="/book-appointment"
