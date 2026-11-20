@@ -1,7 +1,15 @@
 import axios from 'axios';
 
+const rawBaseURL =
+  import.meta.env.VITE_API_URL || 'https://vegapast-backend.vercel.app/api';
+
+// Ensures baseURL always ends with /api cleanly
+const baseURL = rawBaseURL.endsWith('/api')
+  ? rawBaseURL
+  : `${rawBaseURL.replace(/\/+$/, '')}/api`;
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8080/api',
+  baseURL,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
