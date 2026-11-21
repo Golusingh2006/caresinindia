@@ -10,6 +10,7 @@ import {
 import React, { useRef } from 'react';
 
 import Container from '../../components/common/Container';
+import { usePatientReviews } from '../../services/dataService';
 
 const story = [
   {
@@ -59,7 +60,24 @@ const story = [
 ];
 
 const PatientStory = () => {
+  const { reviews } = usePatientReviews();
   const sliderRef = useRef(null);
+
+  const displayStories =
+    reviews && reviews.length > 0
+      ? reviews.map((r) => ({
+          id: r.id,
+          img: r.ytId
+            ? `https://img.youtube.com/vi/${r.ytId}/hqdefault.jpg`
+            : 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&q=80&w=600',
+          title: r.reviewTitle,
+          description: r.detailedReview,
+          doctorName: r.doctor,
+          doctorSpeciality: r.doctorSpeciality,
+          hospitalName: r.hospital,
+          patientName: r.name,
+        }))
+      : story;
 
   const scroll = (direction) => {
     if (sliderRef.current) {
@@ -98,7 +116,7 @@ const PatientStory = () => {
           ref={sliderRef}
           className="mt-8 flex gap-6 overflow-x-auto pb-4 pt-2 scroll-smooth snap-x snap-mandatory [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
         >
-          {story.map((item) => (
+          {displayStories.map((item) => (
             <div
               key={item.id}
               className="group flex w-[320px] sm:w-[350px] flex-shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl"
