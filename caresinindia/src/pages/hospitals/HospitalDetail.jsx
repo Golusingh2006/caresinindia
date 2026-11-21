@@ -24,7 +24,7 @@ const HospitalDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, role } = useAuth();
   const { hospitals, loading } = useHospitals();
 
   // Modals state
@@ -35,6 +35,11 @@ const HospitalDetail = () => {
   const handleBookDoctor = (doc) => {
     if (!isAuthenticated) {
       navigate('/login', { state: { from: location } });
+      return;
+    }
+    const userRole = (role || '').toLowerCase();
+    if (userRole !== 'patient' && userRole !== 'user') {
+      alert('Appointment booking is only allowed for patient accounts. Please log in with a patient account to book.');
       return;
     }
     setBookingDoctor(doc);

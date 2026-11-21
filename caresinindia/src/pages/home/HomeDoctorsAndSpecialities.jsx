@@ -18,7 +18,7 @@ import DoctorCard from '../doctor/DoctorCard';
 import SpecialistIcon from '../specialist/SpecialistIcon';
 
 const HomeDoctorsAndSpecialities = () => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, role } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { doctors, loading: loadingDoctors } = useDoctors();
@@ -29,6 +29,11 @@ const HomeDoctorsAndSpecialities = () => {
   const handleBook = (doctor) => {
     if (!isAuthenticated) {
       navigate('/login', { state: { from: location } });
+      return;
+    }
+    const userRole = (role || '').toLowerCase();
+    if (userRole !== 'patient' && userRole !== 'user') {
+      alert('Appointment booking is only allowed for patient accounts. Please log in with a patient account to book.');
       return;
     }
     setBookingDoctor(doctor);

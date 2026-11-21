@@ -22,9 +22,13 @@ const getInitialDate = () => {
 };
 
 const BookingModal = ({ doctor, isOpen, onClose }) => {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, role, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+
+  const isPatient =
+    isAuthenticated &&
+    ((role || '').toLowerCase() === 'patient' || (role || '').toLowerCase() === 'user');
 
   const [selectedDate, setSelectedDate] = useState(getInitialDate);
   const [selectedSlot, setSelectedSlot] = useState('10:30 AM');
@@ -66,6 +70,11 @@ const BookingModal = ({ doctor, isOpen, onClose }) => {
       setErrorMsg('Please log in as a patient to book an appointment.');
       onClose();
       navigate('/login', { state: { from: location } });
+      return;
+    }
+
+    if (!isPatient) {
+      setErrorMsg('Appointment booking is only allowed for patient accounts.');
       return;
     }
 
@@ -186,6 +195,31 @@ const BookingModal = ({ doctor, isOpen, onClose }) => {
                   className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
                 >
                   Create Patient Account
+                </button>
+              </div>
+            </div>
+          ) : !isPatient ? (
+            <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 mb-4 shadow-sm">
+                <Lock className="h-8 w-8 text-amber-600" />
+              </div>
+              <h4 className="text-lg font-extrabold text-slate-900">
+                Patient Account Required
+              </h4>
+              <p className="mt-2 text-xs text-slate-600 max-w-sm leading-relaxed">
+                You are currently signed in with a <strong>{role}</strong> profile. Appointment bookings are only allowed for patient accounts.
+              </p>
+              <div className="mt-6 flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    logout();
+                    navigate('/login', { state: { from: location } });
+                  }}
+                  className="rounded-xl bg-blue-600 px-6 py-2.5 text-xs font-bold text-white shadow-md shadow-blue-600/20 hover:bg-blue-700 transition cursor-pointer"
+                >
+                  Switch & Log In as Patient
                 </button>
               </div>
             </div>

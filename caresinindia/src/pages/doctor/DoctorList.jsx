@@ -18,7 +18,7 @@ import BookingModal from './BookingModal';
 import DoctorCard from './DoctorCard';
 
 const DoctorList = ({ isBookingMode = false }) => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, role } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -92,6 +92,11 @@ const DoctorList = ({ isBookingMode = false }) => {
   const handleBook = (doctor) => {
     if (!isAuthenticated) {
       navigate('/login', { state: { from: location } });
+      return;
+    }
+    const userRole = (role || '').toLowerCase();
+    if (userRole !== 'patient' && userRole !== 'user') {
+      alert('Appointment booking is only allowed for patient accounts. Please log in with a patient account to book.');
       return;
     }
     setBookingDoctor(doctor);

@@ -15,13 +15,18 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
 const DoctorCard = ({ doctor, onBook }) => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, role } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
   const handleBookClick = () => {
     if (!isAuthenticated) {
       navigate('/login', { state: { from: location } });
+      return;
+    }
+    const userRole = (role || '').toLowerCase();
+    if (userRole !== 'patient' && userRole !== 'user') {
+      alert('Appointment booking is only allowed for patient accounts. Please log in with a patient account to book an appointment.');
       return;
     }
     if (onBook) onBook(doctor);
