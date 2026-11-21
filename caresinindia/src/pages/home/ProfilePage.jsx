@@ -19,16 +19,28 @@ import {
   Video,
   Hospital,
   ChevronRight,
+  Printer,
+  FileCheck,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import Button from '../../components/common/Button';
 import Container from '../../components/common/Container';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 
-export default function ProfilePage() {
+export default function ProfilePage({ defaultTab }) {
   const { user, updateUser } = useAuth();
-  const [activeTab, setActiveTab] = useState('overview');
+  const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
+  const initialTab = defaultTab || searchParams.get('tab') || 'overview';
+  const [activeTab, setActiveTab] = useState(initialTab);
+  const [selectedReport, setSelectedReport] = useState(null);
+
+  useEffect(() => {
+    if (defaultTab) {
+      setActiveTab(defaultTab);
+    }
+  }, [defaultTab]);
   const [loading, setLoading] = useState(true);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [saveLoading, setSaveLoading] = useState(false);
@@ -289,7 +301,7 @@ export default function ProfilePage() {
         </div>
 
         {/* Tab Navigation */}
-        <div className="mt-8 flex gap-2 border-b border-slate-200 pb-2">
+        <div className="mt-8 flex flex-wrap gap-2 border-b border-slate-200 pb-2">
           <button
             type="button"
             onClick={() => setActiveTab('overview')}
@@ -310,7 +322,18 @@ export default function ProfilePage() {
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
           >
-            Appointments ({appointments.length})
+            My Bookings ({appointments.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('reports')}
+            className={`rounded-xl px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
+              activeTab === 'reports'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            Medical Reports & Slips ({appointments.filter((a) => a.status !== 'Cancelled').length})
           </button>
         </div>
 
@@ -499,6 +522,17 @@ export default function ProfilePage() {
                         {apt.status}
                       </span>
 
+                      {apt.status !== 'Cancelled' && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedReport(apt)}
+                          className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl border border-indigo-200 text-indigo-700 bg-indigo-50/50 hover:bg-indigo-100 transition cursor-pointer"
+                        >
+                          <FileText className="w-3.5 h-3.5" />
+                          View Slip
+                        </button>
+                      )}
+
                       {apt.status !== 'Cancelled' && apt.status !== 'Completed' && (
                         <button
                           type="button"
@@ -513,6 +547,207 @@ export default function ProfilePage() {
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {/* Tab Content: Medical Reports & Slips */}
+        {activeTab === 'reports' && (
+          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm mt-6">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Medical Reports & Consultation Slips</h2>
+                <p className="text-xs text-slate-500">Official digital verification records from your healthcare consultations</p>
+              </div>
+              <Link to="/book-appointment">
+                <Button variant="secondary" className="!py-1.5 !px-3 text-xs">
+                  + New Consultation
+                </Button>
+              </Link>
+            </div>
+
+            {appointmentsLoading ? (
+              <div className="py-12 flex justify-center items-center">
+                <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+              </div>
+            ) : appointments.filter((a) => a.status !== 'Cancelled').length === 0 ? (
+              <div className="py-12 text-center">
+                <div className="w-16 h-16 mx-auto mb-3 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
+                  <FileText className="w-8 h-8" />
+                </div>
+                <h3 className="text-base font-bold text-slate-900">No Medical Reports Available</h3>
+                <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-5">
+                  Reports and verified consultation slips appear here automatically when appointments are confirmed or completed.
+                </p>
+                <Link to="/doctors">
+                  <Button variant="primary" className="text-xs">
+                    Find Doctors & Schedule
+                  </Button>
+                </Link>
+              </div>
+            ) : (
+              <div className="mt-6 space-y-4">
+                {appointments
+                  .filter((a) => a.status !== 'Cancelled')
+                  .map((apt) => (
+                    <div
+                      key={apt._id}
+                      className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 p-5 transition-all hover:border-indigo-300 hover:shadow-md bg-white sm:flex-row sm:items-center"
+                    >
+                      <div className="space-y-1.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 border border-emerald-200">
+                            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                            Verified Report
+                          </span>
+                          <h3 className="font-bold text-slate-900 text-sm">{apt.doctorName}</h3>
+                          <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 border border-indigo-100">
+                            {apt.doctorSpeciality}
+                          </span>
+                          <span className="text-xs font-mono text-slate-400">
+                            #{apt.bookingId}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-600 font-medium flex items-center gap-1.5">
+                          <Hospital className="w-3.5 h-3.5 text-slate-400" />
+                          {apt.hospitalName}
+                        </p>
+                        <div className="flex items-center gap-4 text-xs text-slate-500 pt-0.5 flex-wrap">
+                          <span className="flex items-center gap-1">
+                            <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                            Consultation Date: <strong>{apt.appointmentDate}</strong>
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <Clock className="h-3.5 w-3.5 text-slate-400" />
+                            Time: <strong>{apt.appointmentTime}</strong>
+                          </span>
+                          {apt.notes && (
+                            <span className="text-xs text-slate-600 italic">
+                              Notes: "{apt.notes}"
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedReport(apt)}
+                          className="inline-flex items-center gap-1.5 text-xs font-bold px-4 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm shadow-indigo-600/20 cursor-pointer"
+                        >
+                          <FileCheck className="w-4 h-4" />
+                          View & Print Slip
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Official Consultation Slip & Report Modal */}
+        {selectedReport && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
+            <div className="bg-white rounded-3xl max-w-2xl w-full p-6 md:p-8 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-4 mb-6">
+                <div className="flex items-center gap-2">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
+                    <FileCheck className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-extrabold text-slate-900">
+                      Care in India • Consultation Slip
+                    </h3>
+                    <p className="text-xs text-slate-500 font-mono">
+                      Slip ID: #{selectedReport.bookingId} • Authorized Medical Record
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedReport(null)}
+                  className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Printable Slip Content */}
+              <div className="rounded-2xl border border-slate-200 p-6 bg-slate-50/50 space-y-6 text-sm" id="consultation-slip">
+                {/* Doctor & Hospital Info */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border-b border-slate-200 pb-4">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Attending Specialist</p>
+                    <p className="text-base font-extrabold text-slate-900 mt-1">{selectedReport.doctorName}</p>
+                    <p className="text-xs font-semibold text-indigo-600">{selectedReport.doctorSpeciality}</p>
+                    <p className="text-xs text-slate-600 mt-0.5">{selectedReport.hospitalName}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Patient Details</p>
+                    <p className="text-base font-extrabold text-slate-900 mt-1">{profileData.name || user?.name}</p>
+                    <p className="text-xs text-slate-600">Email: {profileData.email || user?.email}</p>
+                    <p className="text-xs text-slate-600">Contact: {profileData.contact || 'N/A'}</p>
+                    {profileData.bloodGroup && (
+                      <p className="text-xs text-slate-600">Blood Group: <strong>{profileData.bloodGroup}</strong></p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Appointment Schedule & Venue */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 border-b border-slate-200 pb-4">
+                  <div>
+                    <p className="text-xs font-bold text-slate-400">Consultation Date</p>
+                    <p className="font-bold text-slate-800 mt-0.5">{selectedReport.appointmentDate}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-slate-400">Slot / Time</p>
+                    <p className="font-bold text-slate-800 mt-0.5">{selectedReport.appointmentTime}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-slate-400">Type</p>
+                    <p className="font-bold text-indigo-700 mt-0.5 capitalize">{selectedReport.consultType || 'In-Clinic'}</p>
+                  </div>
+                </div>
+
+                {/* Clinical Notes / Reason */}
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Chief Symptoms / Reason</p>
+                  <p className="mt-1.5 p-3 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs leading-relaxed font-medium">
+                    {selectedReport.notes || selectedReport.symptoms || 'General clinical consultation & health screening.'}
+                  </p>
+                </div>
+
+                {/* Digital Seal */}
+                <div className="flex items-center justify-between pt-2 border-t border-slate-200">
+                  <div className="flex items-center gap-2 text-xs text-emerald-700 font-semibold">
+                    <ShieldCheck className="w-5 h-5 text-emerald-600" />
+                    <span>Digitally Verified & Authorized Record • Care in India</span>
+                  </div>
+                  <span className="text-[11px] font-mono text-slate-400">
+                    UID: {selectedReport._id}
+                  </span>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="mt-6 flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setSelectedReport(null)}
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition cursor-pointer"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow-md shadow-indigo-600/20 cursor-pointer"
+                >
+                  <Printer className="w-4 h-4" />
+                  Print / Save as PDF
+                </button>
+              </div>
+            </div>
           </div>
         )}
 

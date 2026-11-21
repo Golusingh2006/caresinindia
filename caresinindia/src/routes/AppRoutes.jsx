@@ -16,6 +16,7 @@ import SpecialistList from '../pages/specialist/SpecialistList';
 import Login from '../../register/Login';
 import Register from '../../register/Register';
 import ProtectedRoute from '../components/auth/ProtectedRoute';
+
 function PlaceholderPage({ title }) {
   return (
     <section className="mx-auto flex min-h-[70vh] max-w-7xl items-center px-4">
@@ -27,6 +28,9 @@ function PlaceholderPage({ title }) {
 function AppRoutes() {
   return (
     <Routes>
+      {/* ======================================================== */}
+      {/* PUBLIC ROUTES (Accessible to unauthenticated visitors)   */}
+      {/* ======================================================== */}
       <Route
         path="/"
         element={
@@ -36,6 +40,29 @@ function AppRoutes() {
         }
       />
 
+      <Route
+        path="/login"
+        element={
+          <MainLayout>
+            <Login />
+          </MainLayout>
+        }
+      />
+
+      <Route
+        path="/register"
+        element={
+          <MainLayout>
+            <Register />
+          </MainLayout>
+        }
+      />
+
+      {/* ======================================================== */}
+      {/* PROTECTED ROUTES (Authorized logged-in users only)       */}
+      {/* ======================================================== */}
+
+      {/* Patient Profile & Account */}
       <Route
         path="/profile"
         element={
@@ -47,83 +74,72 @@ function AppRoutes() {
         }
       />
 
-      {/* Role-protected route for Doctors */}
+      {/* Patient Bookings & Appointments Routes */}
       <Route
-        path="/doctor/dashboard"
+        path="/bookings"
         element={
-          <ProtectedRoute allowedRoles={['doctor', 'doctor/hospital', 'admin']}>
+          <ProtectedRoute allowedRoles={['patient', 'user', 'admin']}>
             <MainLayout>
-              <DoctorDashboard />
-            </MainLayout>
-          </ProtectedRoute>
-        }
-      />
-
-      {/* Role-protected provider registration / profile onboarding */}
-      <Route
-        path="/provider/register"
-        element={
-          <ProtectedRoute allowedRoles={['doctor', 'doctor/hospital', 'admin']}>
-            <MainLayout>
-              <ProviderRegister />
+              <ProfilePage defaultTab="appointments" />
             </MainLayout>
           </ProtectedRoute>
         }
       />
 
       <Route
-        path="/provider/profile"
+        path="/my-appointments"
         element={
-          <ProtectedRoute allowedRoles={['doctor', 'doctor/hospital', 'admin']}>
+          <ProtectedRoute allowedRoles={['patient', 'user', 'admin']}>
             <MainLayout>
-              <ProviderRegister />
+              <ProfilePage defaultTab="appointments" />
+            </MainLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Patient Medical Reports & Consultation Slips */}
+      <Route
+        path="/reports"
+        element={
+          <ProtectedRoute allowedRoles={['patient', 'user', 'admin']}>
+            <MainLayout>
+              <ProfilePage defaultTab="reports" />
             </MainLayout>
           </ProtectedRoute>
         }
       />
 
       <Route
-        path="/blog"
+        path="/my-reports"
         element={
-          <MainLayout>
-            <Blog />
-          </MainLayout>
+          <ProtectedRoute allowedRoles={['patient', 'user', 'admin']}>
+            <MainLayout>
+              <ProfilePage defaultTab="reports" />
+            </MainLayout>
+          </ProtectedRoute>
         }
       />
 
-      <Route
-        path="/patient-review"
-        element={
-          <MainLayout>
-            <PetientReview />
-          </MainLayout>
-        }
-      />
-
-      <Route
-        path="/patient-review/:id"
-        element={
-          <MainLayout>
-            <PetientReview />
-          </MainLayout>
-        }
-      />
-
+      {/* Doctor Directory & Booking Flow */}
       <Route
         path="/doctors"
         element={
-          <MainLayout>
-            <DoctorList />
-          </MainLayout>
+          <ProtectedRoute>
+            <MainLayout>
+              <DoctorList />
+            </MainLayout>
+          </ProtectedRoute>
         }
       />
 
       <Route
         path="/doctor"
         element={
-          <MainLayout>
-            <DoctorList />
-          </MainLayout>
+          <ProtectedRoute>
+            <MainLayout>
+              <DoctorList />
+            </MainLayout>
+          </ProtectedRoute>
         }
       />
 
@@ -150,11 +166,36 @@ function AppRoutes() {
       />
 
       <Route
+        path="/book-appointment"
+        element={
+          <ProtectedRoute allowedRoles={['patient', 'user', 'admin']}>
+            <MainLayout>
+              <DoctorList isBookingMode={true} />
+            </MainLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Hospital Network Routes */}
+      <Route
         path="/hospitals"
         element={
-          <MainLayout>
-            <HospitalList />
-          </MainLayout>
+          <ProtectedRoute>
+            <MainLayout>
+              <HospitalList />
+            </MainLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/hospital"
+        element={
+          <ProtectedRoute>
+            <MainLayout>
+              <HospitalList />
+            </MainLayout>
+          </ProtectedRoute>
         }
       />
 
@@ -180,17 +221,19 @@ function AppRoutes() {
         }
       />
 
-      {/* Specialist & Specialities Routes */}
-      <Route 
+      {/* Medical Specialities Routes */}
+      <Route
         path="/specialities"
         element={
-          <MainLayout>
-            <SpecialistList />
-          </MainLayout>
+          <ProtectedRoute>
+            <MainLayout>
+              <SpecialistList />
+            </MainLayout>
+          </ProtectedRoute>
         }
       />
 
-      <Route 
+      <Route
         path="/specialist"
         element={
           <ProtectedRoute>
@@ -201,7 +244,7 @@ function AppRoutes() {
         }
       />
 
-      <Route 
+      <Route
         path="/specialists"
         element={
           <ProtectedRoute>
@@ -212,7 +255,7 @@ function AppRoutes() {
         }
       />
 
-      <Route 
+      <Route
         path="/specialities/:id"
         element={
           <ProtectedRoute>
@@ -223,7 +266,7 @@ function AppRoutes() {
         }
       />
 
-      <Route 
+      <Route
         path="/specialist/:id"
         element={
           <ProtectedRoute>
@@ -234,35 +277,77 @@ function AppRoutes() {
         }
       />
 
+      {/* Blogs & Patient Stories */}
       <Route
-        path="/book-appointment"
+        path="/blog"
         element={
-          <ProtectedRoute allowedRoles={['patient', 'user', 'admin']}>
+          <ProtectedRoute>
             <MainLayout>
-              <DoctorList isBookingMode={true} />
+              <Blog />
             </MainLayout>
           </ProtectedRoute>
         }
       />
 
       <Route
-        path="/login"
+        path="/patient-review"
         element={
-          <MainLayout>
-            <Login/>
-          </MainLayout>
+          <ProtectedRoute>
+            <MainLayout>
+              <PetientReview />
+            </MainLayout>
+          </ProtectedRoute>
         }
       />
 
       <Route
-        path="/register"
+        path="/patient-review/:id"
         element={
-          <MainLayout>
-            <Register/>
-          </MainLayout>
+          <ProtectedRoute>
+            <MainLayout>
+              <PetientReview />
+            </MainLayout>
+          </ProtectedRoute>
         }
       />
 
+      {/* ======================================================== */}
+      {/* DOCTOR & PROVIDER ROUTES (Role Restricted)               */}
+      {/* ======================================================== */}
+      <Route
+        path="/doctor/dashboard"
+        element={
+          <ProtectedRoute allowedRoles={['doctor', 'doctor/hospital', 'admin']}>
+            <MainLayout>
+              <DoctorDashboard />
+            </MainLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/provider/register"
+        element={
+          <ProtectedRoute allowedRoles={['doctor', 'doctor/hospital', 'admin']}>
+            <MainLayout>
+              <ProviderRegister />
+            </MainLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/provider/profile"
+        element={
+          <ProtectedRoute allowedRoles={['doctor', 'doctor/hospital', 'admin']}>
+            <MainLayout>
+              <ProviderRegister />
+            </MainLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Wildcard 404 */}
       <Route
         path="*"
         element={

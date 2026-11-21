@@ -1,4 +1,4 @@
-import { Building2, ChevronDown, Menu, User, X } from 'lucide-react';
+import { Building2, ChevronDown, Menu, User, X, Calendar, FileCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 
@@ -128,6 +128,20 @@ function Header() {
                   )}
                 </Link>
 
+                <Link
+                  to="/my-appointments"
+                  className="text-xs font-semibold text-slate-600 hover:text-indigo-600 transition-colors"
+                >
+                  My Bookings
+                </Link>
+
+                <Link
+                  to="/my-reports"
+                  className="text-xs font-semibold text-slate-600 hover:text-indigo-600 transition-colors"
+                >
+                  Reports
+                </Link>
+
                 {(role === 'doctor' || role === 'doctor/hospital') && (
                   <Link
                     to="/provider/register"
@@ -215,6 +229,22 @@ function Header() {
                     >
                       <User size={18} />
                       Profile
+                    </Link>
+                    <Link
+                      to="/my-appointments"
+                      className="flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-blue-600"
+                      onClick={() => setIsMenuOpen(false)}
+                    >
+                      <Calendar size={18} />
+                      My Bookings
+                    </Link>
+                    <Link
+                      to="/my-reports"
+                      className="flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-blue-600"
+                      onClick={() => setIsMenuOpen(false)}
+                    >
+                      <FileCheck size={18} />
+                      Medical Reports
                     </Link>
                     {(role === 'doctor' || role === 'doctor/hospital') && (
                       <Link
