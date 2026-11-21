@@ -41,6 +41,32 @@ export default function TailwindLoginForm() {
       });
 
       if (response.data?.success) {
+        const returnedUser = response.data.user;
+        const actualRole = (returnedUser?.role || "").toLowerCase().trim();
+        const selectedRole = (role || "").toLowerCase().trim();
+
+        const isSelectedPatient = selectedRole === "patient" || selectedRole === "user";
+        const isActualPatient = actualRole === "patient" || actualRole === "user";
+
+        if (isSelectedPatient && !isActualPatient) {
+          setErrorMessage(
+            "Access Denied: You selected 'Patient', but these credentials belong to a Doctor account. You do not have authority to log in as a Patient with Doctor credentials. Please switch your role to 'Doctor / Hospital' to continue."
+          );
+          setLoading(false);
+          return;
+        }
+
+        const isSelectedDoctor = selectedRole === "doctor" || selectedRole === "doctor/hospital";
+        const isActualDoctor = actualRole === "doctor" || actualRole === "doctor/hospital";
+
+        if (isSelectedDoctor && !isActualDoctor) {
+          setErrorMessage(
+            "Access Denied: You selected 'Doctor / Hospital', but these credentials belong to a Patient account. Please switch your role to 'Patient' to continue."
+          );
+          setLoading(false);
+          return;
+        }
+
         setSuccessMessage(response.data.message || "Login Successful!");
 
         if (response.data.user && response.data.token) {
