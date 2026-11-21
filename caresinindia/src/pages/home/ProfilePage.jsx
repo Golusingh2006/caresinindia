@@ -122,8 +122,11 @@ export default function ProfilePage({ defaultTab }) {
     };
 
     fetchProfileAndAppointments();
+    // Live synchronization with database every 6 seconds
+    const interval = setInterval(fetchProfileAndAppointments, 6000);
     return () => {
       isMounted = false;
+      clearInterval(interval);
     };
   }, []);
 

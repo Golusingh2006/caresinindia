@@ -68,8 +68,11 @@ export default function DoctorDashboard() {
     };
 
     fetchDashboardData();
+    // Live synchronization with database every 6 seconds
+    const interval = setInterval(fetchDashboardData, 6000);
     return () => {
       isMounted = false;
+      clearInterval(interval);
     };
   }, []);
 
@@ -472,23 +475,35 @@ export default function DoctorDashboard() {
                           {apt.symptoms || apt.reason || 'General Consultation'}
                         </td>
                         <td className="py-4 px-6">{getStatusBadge(apt.status)}</td>
-                        <td className="py-4 px-6 text-right space-x-2">
-                          {apt.status !== 'Completed' && (
-                            <button
-                              type="button"
-                              onClick={() => handleStatusChange(apt._id, 'Completed')}
-                              className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition cursor-pointer"
-                            >
-                              Mark Done
-                            </button>
-                          )}
+                        <td className="py-4 px-6 text-right space-x-2 whitespace-nowrap">
                           {apt.status === 'Confirmed' && (
                             <button
                               type="button"
                               onClick={() => handleStatusChange(apt._id, 'In-Progress')}
-                              className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition cursor-pointer"
+                              className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition cursor-pointer"
+                              title="Start patient consultation"
                             >
                               Start Consult
+                            </button>
+                          )}
+                          {apt.status !== 'Completed' && apt.status !== 'Cancelled' && (
+                            <button
+                              type="button"
+                              onClick={() => handleStatusChange(apt._id, 'Completed')}
+                              className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition cursor-pointer"
+                              title="Mark consultation completed and unlock time slot"
+                            >
+                              Mark Done
+                            </button>
+                          )}
+                          {apt.status !== 'Completed' && apt.status !== 'Cancelled' && (
+                            <button
+                              type="button"
+                              onClick={() => handleStatusChange(apt._id, 'Cancelled')}
+                              className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition cursor-pointer"
+                              title="Cancel appointment and unlock time slot"
+                            >
+                              Cancel
                             </button>
                           )}
                         </td>

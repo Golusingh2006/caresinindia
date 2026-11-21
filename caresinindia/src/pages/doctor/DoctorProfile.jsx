@@ -100,6 +100,8 @@ const DoctorProfile = () => {
   const [bookingId, setBookingId] = useState('');
   const [bookingError, setBookingError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [bookedSlots, setBookedSlots] = useState([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
 
   // Sync patient info when user profile loads
   useEffect(() => {
@@ -108,6 +110,46 @@ const DoctorProfile = () => {
       if (!patientPhone && user.contact) setPatientPhone(user.contact);
     }
   }, [user]);
+
+  // Fetch real-time locked / booked time slots from MongoDB for this doctor & date
+  useEffect(() => {
+    let isMounted = true;
+    const fetchBookedSlots = async () => {
+      if (!doctor?.name || !selectedDate) return;
+      try {
+        setSlotsLoading(true);
+        const res = await api.get('/appointments/booked-slots', {
+          params: {
+            doctorName: doctor.name,
+            appointmentDate: selectedDate,
+            doctorId: doctor.id || doctor._id,
+          },
+        });
+        if (isMounted && res.data?.success && Array.isArray(res.data.bookedSlots)) {
+          const booked = res.data.bookedSlots;
+          setBookedSlots(booked);
+
+          // If current slot is locked, switch to first available
+          if (booked.includes(selectedSlot)) {
+            const flatSlots = allSlots.flatMap(([_, slots]) => slots);
+            const firstAvailable = flatSlots.find((s) => !booked.includes(s));
+            if (firstAvailable) {
+              setSelectedSlot(firstAvailable);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Could not retrieve booked slots for profile:', err.message);
+      } finally {
+        if (isMounted) setSlotsLoading(false);
+      }
+    };
+
+    fetchBookedSlots();
+    return () => {
+      isMounted = false;
+    };
+  }, [doctor?.name, selectedDate]);
 
   // Modals state
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
@@ -149,6 +191,13 @@ const DoctorProfile = () => {
     }
     if (patientPhone.replace(/\D/g, '').length < 10) {
       setBookingError('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+
+    if (bookedSlots.includes(selectedSlot)) {
+      setBookingError(
+        `The time slot "${selectedSlot}" on ${selectedDate} is locked by an active appointment. Please select an available slot.`
+      );
       return;
     }
 
@@ -552,30 +601,47 @@ const DoctorProfile = () => {
 
                     {/* Time Slots */}
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                        Available Time Slots
-                      </label>
-                      <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label className="block text-xs font-bold text-slate-700">
+                          Available Time Slots
+                        </label>
+                        <span className="text-[10px] text-slate-500 font-medium flex items-center gap-1">
+                          <Lock className="w-2.5 h-2.5 text-red-500" /> Locked = Booked
+                        </span>
+                      </div>
+                      <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
                         {allSlots.map(([period, slots]) => (
                           <div key={period} className="rounded-xl border border-slate-100 bg-slate-50 p-2">
                             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
                               {period}
                             </span>
                             <div className="flex flex-wrap gap-1.5">
-                              {slots.map((slot) => (
-                                <button
-                                  key={slot}
-                                  type="button"
-                                  onClick={() => setSelectedSlot(slot)}
-                                  className={`rounded-lg px-2 py-1 text-xs font-semibold transition ${
-                                    selectedSlot === slot
-                                      ? 'bg-blue-600 text-white shadow-sm'
-                                      : 'bg-white text-slate-700 border border-slate-200 hover:border-blue-300'
-                                  }`}
-                                >
-                                  {slot}
-                                </button>
-                              ))}
+                              {slots.map((slot) => {
+                                const isLocked = bookedSlots.includes(slot);
+                                return (
+                                  <button
+                                    key={slot}
+                                    type="button"
+                                    disabled={isLocked}
+                                    onClick={() => !isLocked && setSelectedSlot(slot)}
+                                    title={
+                                      isLocked
+                                        ? 'Slot locked until consultation completes or is cancelled'
+                                        : 'Available'
+                                    }
+                                    className={`rounded-lg px-2 py-1 text-xs font-semibold transition inline-flex items-center gap-1 ${
+                                      isLocked
+                                        ? 'bg-red-50 text-red-400 border border-red-200 line-through cursor-not-allowed opacity-70'
+                                        : selectedSlot === slot
+                                        ? 'bg-blue-600 text-white shadow-sm'
+                                        : 'bg-white text-slate-700 border border-slate-200 hover:border-blue-300'
+                                    }`}
+                                  >
+                                    {isLocked && <Lock className="w-2.5 h-2.5 text-red-500 shrink-0" />}
+                                    <span>{slot}</span>
+                                  </button>
+                                );
+                              })}
                             </div>
                           </div>
                         ))}

@@ -42,6 +42,8 @@ const BookingModal = ({ doctor, isOpen, onClose }) => {
   const [bookingId, setBookingId] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [bookedSlots, setBookedSlots] = useState([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
 
   // Keep patient details in sync if user state updates
   useEffect(() => {
@@ -52,16 +54,56 @@ const BookingModal = ({ doctor, isOpen, onClose }) => {
     }
   }, [user]);
 
-  if (!isOpen || !doctor) return null;
-
   // Flatten slots for fallback
-  const allSlots = doctor.timeSlots
+  const allSlots = doctor?.timeSlots
     ? Object.entries(doctor.timeSlots)
     : [
         ['Morning', ['09:30 AM', '10:15 AM', '11:00 AM']],
         ['Afternoon', ['02:00 PM', '02:45 PM', '03:30 PM']],
         ['Evening', ['05:00 PM', '05:45 PM']],
       ];
+
+  // Fetch real-time locked / booked time slots from MongoDB for this doctor & date
+  useEffect(() => {
+    let isMounted = true;
+    const fetchBookedSlots = async () => {
+      if (!isOpen || !doctor?.name || !selectedDate) return;
+      try {
+        setSlotsLoading(true);
+        const res = await api.get('/appointments/booked-slots', {
+          params: {
+            doctorName: doctor.name,
+            appointmentDate: selectedDate,
+            doctorId: doctor.id || doctor._id,
+          },
+        });
+        if (isMounted && res.data?.success && Array.isArray(res.data.bookedSlots)) {
+          const booked = res.data.bookedSlots;
+          setBookedSlots(booked);
+
+          // If the currently selected slot is locked, switch to the first available slot
+          if (booked.includes(selectedSlot)) {
+            const flatSlots = allSlots.flatMap(([_, slots]) => slots);
+            const firstAvailable = flatSlots.find((s) => !booked.includes(s));
+            if (firstAvailable) {
+              setSelectedSlot(firstAvailable);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Could not retrieve booked slots:', err.message);
+      } finally {
+        if (isMounted) setSlotsLoading(false);
+      }
+    };
+
+    fetchBookedSlots();
+    return () => {
+      isMounted = false;
+    };
+  }, [isOpen, doctor?.name, selectedDate]);
+
+  if (!isOpen || !doctor) return null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -84,6 +126,13 @@ const BookingModal = ({ doctor, isOpen, onClose }) => {
     }
     if (patientPhone.replace(/\D/g, '').length < 10) {
       setErrorMsg('Please provide a valid 10-digit phone number.');
+      return;
+    }
+
+    if (bookedSlots.includes(selectedSlot)) {
+      setErrorMsg(
+        `The time slot "${selectedSlot}" on ${selectedDate} is locked by an active appointment. Please select an available slot.`
+      );
       return;
     }
 
@@ -375,9 +424,26 @@ const BookingModal = ({ doctor, isOpen, onClose }) => {
 
               {/* Time Slots */}
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-2">
-                  Select Preferred Time Slot
-                </label>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-xs font-bold text-slate-700 block">
+                    Select Preferred Time Slot
+                  </label>
+                  <div className="flex items-center gap-2.5 text-[11px] text-slate-500">
+                    <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500"></span> Available
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-medium text-red-600">
+                      <Lock className="w-3 h-3 text-red-500" /> Locked / Booked
+                    </span>
+                  </div>
+                </div>
+
+                {slotsLoading && (
+                  <div className="py-2 text-center text-[11px] text-slate-400">
+                    Checking live slot availability from database...
+                  </div>
+                )}
+
                 <div className="space-y-2.5">
                   {allSlots.map(([period, slots]) => (
                     <div key={period} className="rounded-xl border border-slate-100 bg-slate-50/60 p-2.5">
@@ -385,20 +451,37 @@ const BookingModal = ({ doctor, isOpen, onClose }) => {
                         {period} Slots
                       </span>
                       <div className="flex flex-wrap gap-2">
-                        {slots.map((slot) => (
-                          <button
-                            key={slot}
-                            type="button"
-                            onClick={() => setSelectedSlot(slot)}
-                            className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
-                              selectedSlot === slot
-                                ? 'bg-blue-600 text-white shadow-sm'
-                                : 'bg-white text-slate-700 border border-slate-200 hover:border-blue-300'
-                            }`}
-                          >
-                            {slot}
-                          </button>
-                        ))}
+                        {slots.map((slot) => {
+                          const isLocked = bookedSlots.includes(slot);
+                          return (
+                            <button
+                              key={slot}
+                              type="button"
+                              disabled={isLocked}
+                              onClick={() => !isLocked && setSelectedSlot(slot)}
+                              title={
+                                isLocked
+                                  ? 'This appointment time is currently locked until doctor consultation is completed or cancelled.'
+                                  : 'Available for appointment'
+                              }
+                              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition inline-flex items-center gap-1.5 ${
+                                isLocked
+                                  ? 'bg-red-50/70 text-red-400 border border-red-200 line-through cursor-not-allowed opacity-75'
+                                  : selectedSlot === slot
+                                  ? 'bg-blue-600 text-white shadow-sm'
+                                  : 'bg-white text-slate-700 border border-slate-200 hover:border-blue-300'
+                              }`}
+                            >
+                              {isLocked && <Lock className="w-3 h-3 text-red-500 shrink-0" />}
+                              <span>{slot}</span>
+                              {isLocked && (
+                                <span className="text-[9px] font-bold text-red-600 uppercase ml-0.5">
+                                  Locked
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
                   ))}
