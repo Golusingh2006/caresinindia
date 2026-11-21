@@ -9,9 +9,8 @@ import {
   GraduationCap,
   HeartHandshake,
   Languages,
+  Lock,
   MessageSquare,
-  Phone,
-  PhoneCall,
   Share2,
   ShieldCheck,
   Sparkles,
@@ -29,7 +28,6 @@ import api from '../../services/api';
 import Container from '../../components/common/Container';
 import Loader from '../../components/common/Loader';
 import BookingModal from './BookingModal';
-import CallbackModal from './CallbackModal';
 import AppointmentCalendar from './AppointmentCalendar';
 
 const getInitialDate = () => {
@@ -91,17 +89,24 @@ const DoctorProfile = () => {
   const [selectedDate, setSelectedDate] = useState(getInitialDate);
   const [selectedSlot, setSelectedSlot] = useState('10:30 AM');
   const [consultType, setConsultType] = useState('hospital'); // 'hospital' or 'video'
-  const [patientName, setPatientName] = useState('');
-  const [patientPhone, setPatientPhone] = useState('');
+  const [patientName, setPatientName] = useState(() => user?.name || '');
+  const [patientPhone, setPatientPhone] = useState(() => user?.contact || '');
   const [symptoms, setSymptoms] = useState('');
   const [isBooked, setIsBooked] = useState(false);
   const [bookingId, setBookingId] = useState('');
   const [bookingError, setBookingError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Sync patient info when user profile loads
+  useEffect(() => {
+    if (user) {
+      if (!patientName && user.name) setPatientName(user.name);
+      if (!patientPhone && user.contact) setPatientPhone(user.contact);
+    }
+  }, [user]);
+
   // Modals state
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
-  const [isCallbackModalOpen, setIsCallbackModalOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const handleShare = () => {
@@ -122,6 +127,13 @@ const DoctorProfile = () => {
 
   const handleInlineBookingSubmit = async (e) => {
     e.preventDefault();
+
+    if (!isAuthenticated) {
+      setBookingError('Please log in as a patient to book an appointment.');
+      navigate('/login', { state: { from: location } });
+      return;
+    }
+
     if (!patientName.trim() || !patientPhone.trim()) {
       setBookingError('Please enter patient full name and mobile number.');
       return;
@@ -155,10 +167,11 @@ const DoctorProfile = () => {
         setBookingError(res.data?.message || 'Booking failed');
       }
     } catch (err) {
-      // Local graceful fallback
-      const generated = `APT-${Math.floor(100000 + Math.random() * 900000)}`;
-      setBookingId(generated);
-      setIsBooked(true);
+      setBookingError(
+        err.response?.data?.message ||
+        err.message ||
+        'Could not complete appointment booking. Please ensure you are logged in as a patient.'
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -166,8 +179,6 @@ const DoctorProfile = () => {
 
   const handleResetInlineBooking = () => {
     setIsBooked(false);
-    setPatientName('');
-    setPatientPhone('');
     setSymptoms('');
   };
 
@@ -231,15 +242,6 @@ const DoctorProfile = () => {
             >
               <Share2 className="h-3.5 w-3.5" />
               <span>{copied ? 'Profile Link Copied!' : 'Share Profile'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsCallbackModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-700"
-            >
-              <PhoneCall className="h-3.5 w-3.5" />
-              <span>Request Free Callback</span>
             </button>
           </div>
         </div>
@@ -382,7 +384,39 @@ const DoctorProfile = () => {
             <div className="sticky top-24 space-y-6">
               {/* Main Booking Box */}
               <div className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xl">
-                {isBooked ? (
+                {!isAuthenticated ? (
+                  /* Login Gate for Booking */
+                  <div className="py-6 text-center space-y-4">
+                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 border border-blue-100 text-blue-600 shadow-sm">
+                      <Lock className="h-7 w-7 text-blue-600" />
+                    </div>
+                    <div>
+                      <h4 className="text-base font-bold text-slate-900">
+                        Patient Login Required
+                      </h4>
+                      <p className="mt-1.5 text-xs text-slate-500 leading-relaxed max-w-xs mx-auto">
+                        Online appointment booking, live queue updates, and verified digital slips require an authenticated patient account.
+                      </p>
+                    </div>
+                    <div className="pt-2 flex flex-col gap-2">
+                      <button
+                        type="button"
+                        onClick={() => navigate('/login', { state: { from: location } })}
+                        className="w-full flex items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 text-xs font-bold text-white shadow-md shadow-blue-600/25 transition hover:bg-blue-700 cursor-pointer"
+                      >
+                        <User className="h-4 w-4" />
+                        <span>Log In as Patient to Book</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/register', { state: { from: location } })}
+                        className="w-full rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                      >
+                        New patient? Sign Up Here
+                      </button>
+                    </div>
+                  </div>
+                ) : isBooked ? (
                   /* Success Card */
                   <div className="py-4 text-center space-y-3">
                     <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 shadow-inner">
@@ -405,13 +439,22 @@ const DoctorProfile = () => {
                       <p className="text-slate-500 mt-1">Fee to Pay at Desk:</p>
                       <p className="font-bold text-emerald-700">{doctor.consultationFee}</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleResetInlineBooking}
-                      className="w-full rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white shadow-md hover:bg-blue-700"
-                    >
-                      Book Another Appointment
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={handleResetInlineBooking}
+                        className="flex-1 rounded-xl bg-slate-100 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-200 transition cursor-pointer"
+                      >
+                        Book Another
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/my-appointments')}
+                        className="flex-1 rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white shadow-md hover:bg-blue-700 transition cursor-pointer"
+                      >
+                        My Bookings
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   /* Booking Form */
@@ -565,27 +608,18 @@ const DoctorProfile = () => {
                 )}
               </div>
 
-              {/* Callback Assistance Box */}
+              {/* Verified Specialist Assurance */}
               <div className="rounded-3xl bg-gradient-to-br from-slate-900 to-blue-950 p-6 text-white shadow-xl">
-                <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/20 px-2.5 py-0.5 text-[11px] font-bold text-blue-300 border border-blue-400/30">
-                  <HeartHandshake className="h-3.5 w-3.5" />
-                  Free Medical Coordinator Call
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300 border border-emerald-400/30">
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                  Care in India Clinical Network
                 </span>
                 <h4 className="mt-3 text-sm font-bold text-white">
-                  Need Help Choosing Date or Procedure?
+                  Verified Specialist Consultation
                 </h4>
                 <p className="mt-1 text-xs text-slate-300 leading-relaxed">
-                  Speak directly with our clinical care executive for appointment guidance & second
-                  opinions.
+                  All consultations booked through Care in India are conducted under verified clinical standards with official digital consultation slips and medical records.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setIsCallbackModalOpen(true)}
-                  className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-500"
-                >
-                  <PhoneCall className="h-3.5 w-3.5" />
-                  <span>Request Callback</span>
-                </button>
               </div>
             </div>
           </div>
@@ -639,20 +673,11 @@ const DoctorProfile = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-blue-100/80 text-xs">
+                <div className="pt-3 border-t border-blue-100/80 text-xs">
                   <div className="flex items-center gap-2 text-slate-700">
                     <Clock className="h-4 w-4 text-blue-600 shrink-0" />
                     <span>
-                      OPD Timings: <strong>{doctor.availability}</strong>
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 text-slate-700">
-                    <Phone className="h-4 w-4 text-blue-600 shrink-0" />
-                    <span>
-                      Hospital Helpline:{' '}
-                      <a href={`tel:${doctor.phone}`} className="font-bold text-blue-700 hover:underline">
-                        {doctor.phone}
-                      </a>
+                      OPD Consultation Schedule: <strong>{doctor.availability || 'Monday - Saturday'}</strong>
                     </span>
                   </div>
                 </div>
@@ -832,13 +857,6 @@ const DoctorProfile = () => {
         doctor={doctor}
         isOpen={isBookingModalOpen}
         onClose={() => setIsBookingModalOpen(false)}
-      />
-
-      {/* Global Callback Modal */}
-      <CallbackModal
-        doctor={doctor}
-        isOpen={isCallbackModalOpen}
-        onClose={() => setIsCallbackModalOpen(false)}
       />
     </div>
   );

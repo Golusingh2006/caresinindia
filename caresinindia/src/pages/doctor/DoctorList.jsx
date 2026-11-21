@@ -15,7 +15,6 @@ import api from '../../services/api';
 import Container from '../../components/common/Container';
 import Loader from '../../components/common/Loader';
 import BookingModal from './BookingModal';
-import CallbackModal from './CallbackModal';
 import DoctorCard from './DoctorCard';
 
 const DoctorList = ({ isBookingMode = false }) => {
@@ -87,9 +86,8 @@ const DoctorList = ({ isBookingMode = false }) => {
     return ['All Hospitals', ...Array.from(set).sort()];
   }, [doctorsList]);
 
-  // Modals state
+  // Booking modal state
   const [bookingDoctor, setBookingDoctor] = useState(null);
-  const [callbackDoctor, setCallbackDoctor] = useState(null);
 
   const handleBook = (doctor) => {
     if (!isAuthenticated) {
@@ -362,7 +360,6 @@ const DoctorList = ({ isBookingMode = false }) => {
                   key={doctor.id || doctor._id}
                   doctor={doctor}
                   onBook={handleBook}
-                  onCallback={(doc) => setCallbackDoctor(doc)}
                 />
               ))}
             </div>
@@ -397,13 +394,6 @@ const DoctorList = ({ isBookingMode = false }) => {
         doctor={bookingDoctor}
         isOpen={Boolean(bookingDoctor)}
         onClose={() => setBookingDoctor(null)}
-      />
-
-      {/* Callback Request Modal */}
-      <CallbackModal
-        doctor={callbackDoctor}
-        isOpen={Boolean(callbackDoctor)}
-        onClose={() => setCallbackDoctor(null)}
       />
     </div>
   );

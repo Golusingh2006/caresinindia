@@ -2,12 +2,13 @@ import {
   Building2,
   Calendar,
   CheckCircle2,
-  Phone,
   ShieldCheck,
   Video,
   X,
+  Lock,
 } from 'lucide-react';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import AppointmentCalendar from './AppointmentCalendar';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
@@ -21,7 +22,10 @@ const getInitialDate = () => {
 };
 
 const BookingModal = ({ doctor, isOpen, onClose }) => {
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const [selectedDate, setSelectedDate] = useState(getInitialDate);
   const [selectedSlot, setSelectedSlot] = useState('10:30 AM');
   const [consultType, setConsultType] = useState('hospital'); // 'hospital' or 'video'
@@ -34,6 +38,15 @@ const BookingModal = ({ doctor, isOpen, onClose }) => {
   const [bookingId, setBookingId] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  // Keep patient details in sync if user state updates
+  useEffect(() => {
+    if (user) {
+      if (!patientName && user.name) setPatientName(user.name);
+      if (!patientPhone && user.contact) setPatientPhone(user.contact);
+      if (!patientEmail && user.email) setPatientEmail(user.email);
+    }
+  }, [user]);
 
   if (!isOpen || !doctor) return null;
 
@@ -48,6 +61,14 @@ const BookingModal = ({ doctor, isOpen, onClose }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!isAuthenticated) {
+      setErrorMsg('Please log in as a patient to book an appointment.');
+      onClose();
+      navigate('/login', { state: { from: location } });
+      return;
+    }
+
     if (!patientName.trim() || !patientPhone.trim()) {
       setErrorMsg('Please enter your full name and mobile number.');
       return;
@@ -85,10 +106,11 @@ const BookingModal = ({ doctor, isOpen, onClose }) => {
         setErrorMsg(response.data?.message || 'Failed to book appointment');
       }
     } catch (err) {
-      // In case of local offline testing, still confirm booking gracefully
-      const generatedId = `APT-${Math.floor(100000 + Math.random() * 900000)}`;
-      setBookingId(generatedId);
-      setIsSuccess(true);
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        'Could not complete appointment booking. Please ensure you are logged in as a patient.';
+      setErrorMsg(msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -96,9 +118,6 @@ const BookingModal = ({ doctor, isOpen, onClose }) => {
 
   const handleReset = () => {
     setIsSuccess(false);
-    setPatientName('');
-    setPatientPhone('');
-    setPatientEmail('');
     setSymptoms('');
     onClose();
   };
@@ -136,7 +155,41 @@ const BookingModal = ({ doctor, isOpen, onClose }) => {
 
         {/* Modal Body */}
         <div className="flex-1 overflow-y-auto p-5 sm:p-6">
-          {isSuccess ? (
+          {!isAuthenticated ? (
+            <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 mb-4 shadow-sm">
+                <Lock className="h-8 w-8 text-indigo-600" />
+              </div>
+              <h4 className="text-lg font-extrabold text-slate-900">
+                Patient Login Required
+              </h4>
+              <p className="mt-2 text-xs text-slate-600 max-w-sm leading-relaxed">
+                Appointment booking, live SMS confirmations, and verified digital slips are reserved for registered patients. Please log in to continue booking with Dr. {doctor.name}.
+              </p>
+              <div className="mt-6 flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    navigate('/login', { state: { from: location } });
+                  }}
+                  className="rounded-xl bg-blue-600 px-6 py-2.5 text-xs font-bold text-white shadow-md shadow-blue-600/20 hover:bg-blue-700 transition cursor-pointer"
+                >
+                  Log In to Continue
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    navigate('/register', { state: { from: location } });
+                  }}
+                  className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                >
+                  Create Patient Account
+                </button>
+              </div>
+            </div>
+          ) : isSuccess ? (
             /* Success Confirmation Screen */
             <div className="flex flex-col items-center justify-center py-6 text-center">
               <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 shadow-inner">
@@ -200,17 +253,21 @@ const BookingModal = ({ doctor, isOpen, onClose }) => {
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="rounded-xl bg-blue-600 px-6 py-2.5 text-xs font-bold text-white shadow-md transition hover:bg-blue-700"
+                  className="rounded-xl bg-blue-600 px-6 py-2.5 text-xs font-bold text-white shadow-md transition hover:bg-blue-700 cursor-pointer"
                 >
                   Done
                 </button>
-                <a
-                  href={`tel:${doctor.phone}`}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleReset();
+                    navigate('/my-appointments');
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 cursor-pointer"
                 >
-                  <Phone className="h-3.5 w-3.5 text-blue-600" />
-                  <span>Call Hospital Desk</span>
-                </a>
+                  <Calendar className="h-3.5 w-3.5 text-blue-600" />
+                  <span>View in My Bookings</span>
+                </button>
               </div>
             </div>
           ) : (

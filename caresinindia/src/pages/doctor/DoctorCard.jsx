@@ -6,15 +6,26 @@ import {
   ChevronRight,
   Clock,
   MapPin,
-  PhoneCall,
   Star,
   Stethoscope,
   User,
 } from 'lucide-react';
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 
-const DoctorCard = ({ doctor, onBook, onCallback }) => {
+const DoctorCard = ({ doctor, onBook }) => {
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const handleBookClick = () => {
+    if (!isAuthenticated) {
+      navigate('/login', { state: { from: location } });
+      return;
+    }
+    if (onBook) onBook(doctor);
+  };
   return (
     <div className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-blue-300 hover:shadow-xl">
       {/* Top Header: Avatar, Name, Position, Rating */}
@@ -139,8 +150,8 @@ const DoctorCard = ({ doctor, onBook, onCallback }) => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button
             type="button"
-            onClick={() => onBook(doctor)}
-            className="flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-blue-600/20 transition-all hover:bg-blue-700 active:scale-98"
+            onClick={handleBookClick}
+            className="flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-blue-600/20 transition-all hover:bg-blue-700 active:scale-98 cursor-pointer"
           >
             <Calendar className="h-3.5 w-3.5" />
             <span>Book Appointment</span>
@@ -156,20 +167,16 @@ const DoctorCard = ({ doctor, onBook, onCallback }) => {
           </Link>
         </div>
 
-        {/* Callback secondary link */}
+        {/* Doctor OPD Availability and Hospital */}
         <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-100/60">
-          <span className="flex items-center gap-1">
+          <span className="flex items-center gap-1 font-medium">
             <Clock className="h-3 w-3 text-slate-400" />
             {doctor.availability || 'Mon - Sat'}
           </span>
-          <button
-            type="button"
-            onClick={() => onCallback(doctor)}
-            className="font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
-          >
-            <PhoneCall className="h-3 w-3" />
-            <span>Request Callback</span>
-          </button>
+          <span className="inline-flex items-center gap-1 font-semibold text-slate-600">
+            <Building2 className="h-3 w-3 text-slate-400" />
+            <span className="truncate max-w-[140px]">{doctor.hospital || 'Hospital Attached'}</span>
+          </span>
         </div>
       </div>
     </div>

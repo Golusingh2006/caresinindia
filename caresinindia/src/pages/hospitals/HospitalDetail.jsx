@@ -5,12 +5,12 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 
 import Loader from '../../components/common/Loader';
 import { useHospitals } from '../../services/dataService';
 import BookingModal from '../doctor/BookingModal';
-import CallbackModal from '../doctor/CallbackModal';
 import HeroSection from './HeroSection';
 import HospitalAccreditations from './HospitalAccreditations';
 import HospitalArticlesAndVideos from './HospitalArticlesAndVideos';
@@ -22,13 +22,23 @@ import TeamOfExperts from './TeamOfExperts';
 
 const HospitalDetail = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { isAuthenticated } = useAuth();
   const { hospitals, loading } = useHospitals();
 
   // Modals state
   const [isCallModalOpen, setIsCallModalOpen] = useState(false);
   const [isMapModalOpen, setIsMapModalOpen] = useState(false);
   const [bookingDoctor, setBookingDoctor] = useState(null);
-  const [callbackDoctor, setCallbackDoctor] = useState(null);
+
+  const handleBookDoctor = (doc) => {
+    if (!isAuthenticated) {
+      navigate('/login', { state: { from: location } });
+      return;
+    }
+    setBookingDoctor(doc);
+  };
 
   // Retrieve hospital data by route id
   const hospital = useMemo(() => {
@@ -106,8 +116,7 @@ const HospitalDetail = () => {
       {/* 2. Our Team of Experts (Screenshots 1 & 5: Doctor cards row with View Full Profile / Book An Appointment split buttons & < > controls) */}
       <TeamOfExperts
         hospital={hospital}
-        onBookDoctor={(doc) => setBookingDoctor(doc)}
-        onCallbackDoctor={(doc) => setCallbackDoctor(doc)}
+        onBookDoctor={handleBookDoctor}
       />
 
       {/* 3. Speciality Section & Expandable Accordions (Screenshot 1: Circular pastel icons, < > controls, Accordions) */}
@@ -142,13 +151,6 @@ const HospitalDetail = () => {
         doctor={bookingDoctor}
         isOpen={Boolean(bookingDoctor)}
         onClose={() => setBookingDoctor(null)}
-      />
-
-      {/* Doctor Request Callback Modal */}
-      <CallbackModal
-        doctor={callbackDoctor}
-        isOpen={Boolean(callbackDoctor)}
-        onClose={() => setCallbackDoctor(null)}
       />
     </div>
   );

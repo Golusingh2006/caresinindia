@@ -20,19 +20,21 @@ import {
   Users,
 } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 
 import Container from '../../components/common/Container';
 import Loader from '../../components/common/Loader';
 import { useDoctors, useHospitals, useSpecialities } from '../../services/dataService';
 import BookingModal from '../doctor/BookingModal';
-import CallbackModal from '../doctor/CallbackModal';
 import DoctorCard from '../doctor/DoctorCard';
 import SpecialistIcon from './SpecialistIcon';
 
 const SpecialistDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const { isAuthenticated } = useAuth();
 
   const { specialities, loading: loadingSpecialties } = useSpecialities();
   const { doctors = [] } = useDoctors();
@@ -46,8 +48,15 @@ const SpecialistDetail = () => {
 
   // Modals state
   const [bookingDoctor, setBookingDoctor] = useState(null);
-  const [callbackDoctor, setCallbackDoctor] = useState(null);
   const [openFaqIndex, setOpenFaqIndex] = useState(0);
+
+  const handleBookDoctor = (doc) => {
+    if (!isAuthenticated) {
+      navigate('/login', { state: { from: location } });
+      return;
+    }
+    setBookingDoctor(doc);
+  };
 
   // Match doctors for this specialty
   const matchedDoctors = useMemo(() => {
@@ -323,8 +332,7 @@ const SpecialistDetail = () => {
                   <DoctorCard
                     key={doc.id}
                     doctor={doc}
-                    onBook={() => setBookingDoctor(doc)}
-                    onCallback={() => setCallbackDoctor(doc)}
+                    onBook={() => handleBookDoctor(doc)}
                   />
                 ))}
               </div>
@@ -523,12 +531,9 @@ const SpecialistDetail = () => {
         </div>
       </Container>
 
-      {/* Booking & Callback Modals */}
+      {/* Booking Modal */}
       {bookingDoctor && (
         <BookingModal doctor={bookingDoctor} onClose={() => setBookingDoctor(null)} />
-      )}
-      {callbackDoctor && (
-        <CallbackModal doctor={callbackDoctor} onClose={() => setCallbackDoctor(null)} />
       )}
     </div>
   );

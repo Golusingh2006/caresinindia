@@ -10,7 +10,6 @@ import { useDoctors } from '../../services/dataService';
 const TeamOfExperts = ({
   hospital,
   onBookDoctor,
-  onCallbackDoctor,
 }) => {
   const { doctors = [] } = useDoctors();
   const scrollContainerRef = useRef(null);
