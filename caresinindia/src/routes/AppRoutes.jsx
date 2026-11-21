@@ -66,7 +66,7 @@ function AppRoutes() {
       <Route
         path="/profile"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['patient', 'user', 'admin']}>
             <MainLayout>
               <ProfilePage />
             </MainLayout>
@@ -120,11 +120,11 @@ function AppRoutes() {
         }
       />
 
-      {/* Doctor Directory & Booking Flow */}
+      {/* Doctor Directory & Booking Flow (Patient Only) */}
       <Route
         path="/doctors"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['patient', 'user', 'admin']}>
             <MainLayout>
               <DoctorList />
             </MainLayout>
@@ -135,7 +135,7 @@ function AppRoutes() {
       <Route
         path="/doctor"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['patient', 'user', 'admin']}>
             <MainLayout>
               <DoctorList />
             </MainLayout>
@@ -146,7 +146,7 @@ function AppRoutes() {
       <Route
         path="/doctors/:id"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['patient', 'user', 'admin']}>
             <MainLayout>
               <DoctorProfile />
             </MainLayout>
@@ -157,7 +157,7 @@ function AppRoutes() {
       <Route
         path="/doctor/:id"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['patient', 'user', 'admin']}>
             <MainLayout>
               <DoctorProfile />
             </MainLayout>
@@ -176,11 +176,11 @@ function AppRoutes() {
         }
       />
 
-      {/* Hospital Network Routes */}
+      {/* Hospital Network Routes (Patient Only) */}
       <Route
         path="/hospitals"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['patient', 'user', 'admin']}>
             <MainLayout>
               <HospitalList />
             </MainLayout>
@@ -191,7 +191,7 @@ function AppRoutes() {
       <Route
         path="/hospital"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['patient', 'user', 'admin']}>
             <MainLayout>
               <HospitalList />
             </MainLayout>
@@ -202,7 +202,7 @@ function AppRoutes() {
       <Route
         path="/hospitals/:id"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['patient', 'user', 'admin']}>
             <MainLayout>
               <HospitalDetail />
             </MainLayout>
@@ -213,7 +213,7 @@ function AppRoutes() {
       <Route
         path="/hospital/:id"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['patient', 'user', 'admin']}>
             <MainLayout>
               <HospitalDetail />
             </MainLayout>
@@ -221,11 +221,11 @@ function AppRoutes() {
         }
       />
 
-      {/* Medical Specialities Routes */}
+      {/* Medical Specialities Routes (Patient Only) */}
       <Route
         path="/specialities"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['patient', 'user', 'admin']}>
             <MainLayout>
               <SpecialistList />
             </MainLayout>
@@ -236,7 +236,7 @@ function AppRoutes() {
       <Route
         path="/specialist"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['patient', 'user', 'admin']}>
             <MainLayout>
               <SpecialistList />
             </MainLayout>
@@ -247,7 +247,7 @@ function AppRoutes() {
       <Route
         path="/specialists"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['patient', 'user', 'admin']}>
             <MainLayout>
               <SpecialistList />
             </MainLayout>
@@ -258,7 +258,7 @@ function AppRoutes() {
       <Route
         path="/specialities/:id"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['patient', 'user', 'admin']}>
             <MainLayout>
               <SpecialistDetail />
             </MainLayout>
@@ -269,7 +269,7 @@ function AppRoutes() {
       <Route
         path="/specialist/:id"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['patient', 'user', 'admin']}>
             <MainLayout>
               <SpecialistDetail />
             </MainLayout>
@@ -277,11 +277,11 @@ function AppRoutes() {
         }
       />
 
-      {/* Blogs & Patient Stories */}
+      {/* Blogs & Patient Stories (Patient Only) */}
       <Route
         path="/blog"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['patient', 'user', 'admin']}>
             <MainLayout>
               <Blog />
             </MainLayout>
@@ -292,7 +292,7 @@ function AppRoutes() {
       <Route
         path="/patient-review"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['patient', 'user', 'admin']}>
             <MainLayout>
               <PetientReview />
             </MainLayout>
@@ -303,7 +303,7 @@ function AppRoutes() {
       <Route
         path="/patient-review/:id"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['patient', 'user', 'admin']}>
             <MainLayout>
               <PetientReview />
             </MainLayout>

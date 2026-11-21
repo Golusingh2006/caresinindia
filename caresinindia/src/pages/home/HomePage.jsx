@@ -1,3 +1,5 @@
+import React from 'react';
+import { Navigate } from 'react-router-dom';
 import heroImage from '../../image/homePageImage/hero.png';
 import Container from '../../components/common/Container';
 import HomeBar from './HomeBar';
@@ -5,8 +7,17 @@ import HomeDoctorsAndSpecialities from './HomeDoctorsAndSpecialities';
 import { Search } from 'lucide-react';
 import PatientStory from './PatientStory';
 import Blog from './Blog';
+import { useAuth } from '../../context/AuthContext';
 
 function HomePage() {
+  const { isAuthenticated, role } = useAuth();
+
+  // When logged in as Doctor or Hospital, do not show patient discovery routes or home feeds.
+  // Scope them exclusively to their clinical workspace and patient schedule.
+  if (isAuthenticated && (role === 'doctor' || role === 'doctor/hospital')) {
+    return <Navigate to="/doctor/dashboard" replace />;
+  }
+
   return (
     <div className="w-full">
       {/* Hero Section with Background Image */}
@@ -53,7 +64,5 @@ function HomePage() {
     </div>
   );
 }
-
-
 
 export default HomePage;

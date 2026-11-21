@@ -1,4 +1,4 @@
-import { Building2, ChevronDown, Menu, User, X, Calendar, FileCheck } from 'lucide-react';
+import { Building2, ChevronDown, Menu, User, X, Calendar, FileCheck, Stethoscope } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 
@@ -8,12 +8,18 @@ import Container from '../common/Container';
 import SpecialistMegaMenu from '../../pages/specialist/SpecialistMegaMenu';
 import { useAuth } from '../../context/AuthContext';
 
-const navigationLinks = [
+const patientNavLinks = [
   { label: 'Home', path: '/' },
   { label: 'Find a Doctor', path: '/doctors' },
   { label: 'Hospitals', path: '/hospitals' },
   { label: 'Specialities', path: '/specialities', hasDropdown: true },
   { label: 'Patient Blogs', path: '/blog' },
+];
+
+const doctorNavLinks = [
+  { label: 'Dashboard', path: '/doctor/dashboard' },
+  { label: 'My Patients & Schedule', path: '/doctor/dashboard' },
+  { label: 'Provider Profile', path: '/provider/profile' },
 ];
 
 function Header() {
@@ -22,6 +28,9 @@ function Header() {
   const [isSpecialtyMegaMenuOpen, setIsSpecialtyMegaMenuOpen] = useState(false);
   const megaMenuRef = useRef(null);
   const location = useLocation();
+
+  const isDoctorRole = isAuthenticated && (role === 'doctor' || role === 'doctor/hospital');
+  const activeNavLinks = isDoctorRole ? doctorNavLinks : patientNavLinks;
 
   // Close mega menu on route change
   useEffect(() => {
@@ -55,7 +64,7 @@ function Header() {
         <div className="flex h-16 items-center justify-between">
           {/* Logo */}
           <Link
-            to="/"
+            to={isDoctorRole ? "/doctor/dashboard" : "/"}
             className="flex items-center"
           >
             <img src={logo} alt="Care in India Logo" className="h-10 w-auto object-contain" />
@@ -63,8 +72,8 @@ function Header() {
 
           {/* Desktop Navigation */}
           <nav className="hidden items-center gap-7 md:flex relative" ref={megaMenuRef}>
-            {navigationLinks.map((link) => {
-              if (link.hasDropdown) {
+            {activeNavLinks.map((link) => {
+              if (link.hasDropdown && !isDoctorRole) {
                 return (
                   <div
                     key={link.path}
@@ -74,9 +83,6 @@ function Header() {
                     <NavLink
                       to={link.path}
                       className={getNavLinkClass}
-                      onClick={(e) => {
-                        // Allow clicking to toggle or navigate
-                      }}
                     >
                       <span>{link.label}</span>
                       <ChevronDown
@@ -101,7 +107,7 @@ function Header() {
 
               return (
                 <NavLink
-                  key={link.path}
+                  key={link.path + link.label}
                   to={link.path}
                   className={getNavLinkClass}
                 >
@@ -115,49 +121,72 @@ function Header() {
           <div className="hidden items-center gap-4 md:flex">
             {isAuthenticated ? (
               <>
-                <Link
-                  to="/profile"
-                  className="flex items-center gap-1.5 text-sm font-semibold text-slate-700 transition-colors hover:text-blue-600"
-                >
-                  <User size={18} />
-                  <span>{user?.name?.split(' ')[0] || 'Profile'}</span>
-                  {role && (
-                    <span className="ml-1 px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-indigo-100 text-indigo-700">
-                      {role}
-                    </span>
-                  )}
-                </Link>
+                {isDoctorRole ? (
+                  <>
+                    <Link
+                      to="/provider/profile"
+                      className="flex items-center gap-1.5 text-sm font-semibold text-slate-700 transition-colors hover:text-indigo-600"
+                    >
+                      <Stethoscope size={18} className="text-indigo-600" />
+                      <span>{user?.name?.split(' ')[0] || 'Doctor'}</span>
+                      <span className="ml-1 px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-indigo-100 text-indigo-700">
+                        {role}
+                      </span>
+                    </Link>
 
-                <Link
-                  to="/my-appointments"
-                  className="text-xs font-semibold text-slate-600 hover:text-indigo-600 transition-colors"
-                >
-                  My Bookings
-                </Link>
+                    <Link
+                      to="/provider/register"
+                      className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition-colors"
+                    >
+                      Provider Setup
+                    </Link>
 
-                <Link
-                  to="/my-reports"
-                  className="text-xs font-semibold text-slate-600 hover:text-indigo-600 transition-colors"
-                >
-                  Reports
-                </Link>
+                    <button
+                      type="button"
+                      onClick={logout}
+                      className="text-sm font-semibold text-red-600 hover:text-red-700 cursor-pointer transition-colors"
+                    >
+                      Logout
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      to="/profile"
+                      className="flex items-center gap-1.5 text-sm font-semibold text-slate-700 transition-colors hover:text-blue-600"
+                    >
+                      <User size={18} />
+                      <span>{user?.name?.split(' ')[0] || 'Profile'}</span>
+                      {role && (
+                        <span className="ml-1 px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-indigo-100 text-indigo-700">
+                          {role}
+                        </span>
+                      )}
+                    </Link>
 
-                {(role === 'doctor' || role === 'doctor/hospital') && (
-                  <Link
-                    to="/provider/register"
-                    className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition-colors"
-                  >
-                    Provider Setup
-                  </Link>
+                    <Link
+                      to="/my-appointments"
+                      className="text-xs font-semibold text-slate-600 hover:text-indigo-600 transition-colors"
+                    >
+                      My Bookings
+                    </Link>
+
+                    <Link
+                      to="/my-reports"
+                      className="text-xs font-semibold text-slate-600 hover:text-indigo-600 transition-colors"
+                    >
+                      Reports
+                    </Link>
+
+                    <button
+                      type="button"
+                      onClick={logout}
+                      className="text-sm font-semibold text-red-600 hover:text-red-700 cursor-pointer transition-colors"
+                    >
+                      Logout
+                    </button>
+                  </>
                 )}
-
-                <button
-                  type="button"
-                  onClick={logout}
-                  className="text-sm font-semibold text-red-600 hover:text-red-700 cursor-pointer transition-colors"
-                >
-                  Logout
-                </button>
               </>
             ) : (
               <>
@@ -177,7 +206,7 @@ function Header() {
               </>
             )}
 
-            {role === 'doctor' || role === 'doctor/hospital' ? (
+            {isDoctorRole ? (
               <Link to="/doctor/dashboard">
                 <Button className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/20">
                   Doctor Dashboard
@@ -205,9 +234,9 @@ function Header() {
         {isMenuOpen && (
           <div className="border-t border-slate-200 py-4 md:hidden animate-fadeIn">
             <nav className="flex flex-col gap-3">
-              {navigationLinks.map((link) => (
+              {activeNavLinks.map((link) => (
                 <NavLink
-                  key={link.path}
+                  key={link.path + link.label}
                   to={link.path}
                   className={getNavLinkClass}
                   onClick={() => setIsMenuOpen(false)}
@@ -219,53 +248,79 @@ function Header() {
               <div className="border-t border-slate-100 pt-3 flex flex-col gap-3">
                 {isAuthenticated ? (
                   <>
-                    <div className="px-1 text-xs text-slate-500 font-medium">
-                      Signed in as <strong>{user?.name}</strong> ({role})
-                    </div>
-                    <Link
-                      to="/profile"
-                      className="flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-blue-600"
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      <User size={18} />
-                      Profile
-                    </Link>
-                    <Link
-                      to="/my-appointments"
-                      className="flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-blue-600"
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      <Calendar size={18} />
-                      My Bookings
-                    </Link>
-                    <Link
-                      to="/my-reports"
-                      className="flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-blue-600"
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      <FileCheck size={18} />
-                      Medical Reports
-                    </Link>
-                    {(role === 'doctor' || role === 'doctor/hospital') && (
-                      <Link
-                        to="/provider/register"
-                        className="flex items-center gap-2 text-sm font-semibold text-indigo-600 hover:text-indigo-700"
-                        onClick={() => setIsMenuOpen(false)}
-                      >
-                        <Building2 size={18} />
-                        Provider Profile Setup
-                      </Link>
+                    {isDoctorRole ? (
+                      <>
+                        <div className="px-1 text-xs text-slate-500 font-medium">
+                          Doctor Portal: <strong>{user?.name}</strong> ({role})
+                        </div>
+                        <Link
+                          to="/doctor/dashboard"
+                          className="flex items-center gap-2 text-sm font-semibold text-indigo-600 hover:text-indigo-700"
+                          onClick={() => setIsMenuOpen(false)}
+                        >
+                          <Stethoscope size={18} />
+                          Doctor Dashboard
+                        </Link>
+                        <Link
+                          to="/provider/profile"
+                          className="flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-indigo-600"
+                          onClick={() => setIsMenuOpen(false)}
+                        >
+                          <Building2 size={18} />
+                          Provider Profile Setup
+                        </Link>
+                        <button
+                          type="button"
+                          className="text-left text-sm font-semibold text-red-600 hover:text-red-700 py-1 cursor-pointer"
+                          onClick={() => {
+                            logout();
+                            setIsMenuOpen(false);
+                          }}
+                        >
+                          Logout
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <div className="px-1 text-xs text-slate-500 font-medium">
+                          Signed in as <strong>{user?.name}</strong> ({role})
+                        </div>
+                        <Link
+                          to="/profile"
+                          className="flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-blue-600"
+                          onClick={() => setIsMenuOpen(false)}
+                        >
+                          <User size={18} />
+                          Profile
+                        </Link>
+                        <Link
+                          to="/my-appointments"
+                          className="flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-blue-600"
+                          onClick={() => setIsMenuOpen(false)}
+                        >
+                          <Calendar size={18} />
+                          My Bookings
+                        </Link>
+                        <Link
+                          to="/my-reports"
+                          className="flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-blue-600"
+                          onClick={() => setIsMenuOpen(false)}
+                        >
+                          <FileCheck size={18} />
+                          Medical Reports
+                        </Link>
+                        <button
+                          type="button"
+                          className="text-left text-sm font-semibold text-red-600 hover:text-red-700 py-1 cursor-pointer"
+                          onClick={() => {
+                            logout();
+                            setIsMenuOpen(false);
+                          }}
+                        >
+                          Logout
+                        </button>
+                      </>
                     )}
-                    <button
-                      type="button"
-                      className="text-left text-sm font-semibold text-red-600 hover:text-red-700 py-1 cursor-pointer"
-                      onClick={() => {
-                        logout();
-                        setIsMenuOpen(false);
-                      }}
-                    >
-                      Logout
-                    </button>
                   </>
                 ) : (
                   <>
@@ -286,7 +341,7 @@ function Header() {
                   </>
                 )}
 
-                {role === 'doctor' || role === 'doctor/hospital' ? (
+                {isDoctorRole ? (
                   <Link
                     to="/doctor/dashboard"
                     onClick={() => setIsMenuOpen(false)}

@@ -36,6 +36,12 @@ export default function ProtectedRoute({ allowedRoles = [], children }) {
       userRole === "admin";
 
     if (!isAuthorized) {
+      // If a doctor or hospital tries to access patient discovery / patient-only routes,
+      // redirect them immediately to their dedicated Doctor Dashboard and workspace.
+      if (userRole === "doctor" || userRole === "doctor/hospital") {
+        return <Navigate to="/doctor/dashboard" replace />;
+      }
+
       return (
         <div className="min-h-[70vh] flex items-center justify-center p-6 text-center">
           <div className="max-w-md p-8 bg-white rounded-3xl border border-slate-200 shadow-xl">
@@ -51,13 +57,13 @@ export default function ProtectedRoute({ allowedRoles = [], children }) {
             </div>
             <h2 className="text-2xl font-bold text-slate-900 mb-2">Access Denied</h2>
             <p className="text-sm text-slate-600 mb-6">
-              Your account role (<strong>{role}</strong>) does not have permission to view this page.
+              Your account role (<strong>{role}</strong>) does not have permission to view this healthcare provider portal. You are authorized for patient services only.
             </p>
             <a
               href="/"
               className="inline-block px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl transition"
             >
-              Return to Home
+              Return to Patient Home
             </a>
           </div>
         </div>

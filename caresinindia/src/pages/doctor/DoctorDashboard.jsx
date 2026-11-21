@@ -21,6 +21,7 @@ import {
   PlusCircle,
   Users,
   MapPin,
+  Award,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import Container from '../../components/common/Container';
