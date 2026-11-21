@@ -119,7 +119,27 @@ function AppRoutes() {
       />
 
       <Route
+        path="/doctor"
+        element={
+          <MainLayout>
+            <DoctorList />
+          </MainLayout>
+        }
+      />
+
+      <Route
         path="/doctors/:id"
+        element={
+          <ProtectedRoute>
+            <MainLayout>
+              <DoctorProfile />
+            </MainLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/doctor/:id"
         element={
           <ProtectedRoute>
             <MainLayout>

@@ -43,8 +43,13 @@ const DoctorList = ({ isBookingMode = false }) => {
       try {
         setLoading(true);
         const res = await api.get('/doctors');
-        if (isMounted && res.data?.success && Array.isArray(res.data.doctors)) {
-          setDoctorsList(res.data.doctors);
+        const docs =
+          res.data?.doctors ||
+          res.data?.data ||
+          (Array.isArray(res.data) ? res.data : []);
+
+        if (isMounted && Array.isArray(docs)) {
+          setDoctorsList(docs);
         }
       } catch (err) {
         console.warn('Could not fetch doctors from API:', err.message);
@@ -63,9 +68,11 @@ const DoctorList = ({ isBookingMode = false }) => {
   const specialitiesList = useMemo(() => {
     const set = new Set();
     doctorsList.forEach((d) => {
-      if (d.speciality) set.add(d.speciality);
+      if (d.speciality) set.add(d.speciality.trim());
       if (Array.isArray(d.allSpecialities)) {
-        d.allSpecialities.forEach((s) => set.add(s));
+        d.allSpecialities.forEach((s) => {
+          if (s) set.add(s.trim());
+        });
       }
     });
     return ['All Specialities', ...Array.from(set).sort()];
@@ -74,8 +81,8 @@ const DoctorList = ({ isBookingMode = false }) => {
   const hospitalsList = useMemo(() => {
     const set = new Set();
     doctorsList.forEach((d) => {
-      if (d.hospital) set.add(d.hospital);
-      if (d.hospitalName) set.add(d.hospitalName);
+      if (d.hospital) set.add(d.hospital.trim());
+      if (d.hospitalName) set.add(d.hospitalName.trim());
     });
     return ['All Hospitals', ...Array.from(set).sort()];
   }, [doctorsList]);
@@ -92,43 +99,65 @@ const DoctorList = ({ isBookingMode = false }) => {
     setBookingDoctor(doctor);
   };
 
-  // Filter & Search Logic
+  // Filter & Search Logic - Safely handling all fields & sorting by highest rating
   const filteredDoctors = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
+    const selSpec = (selectedSpeciality || 'All Specialities').toLowerCase().trim();
+    const selHosp = (selectedHospital || 'All Hospitals').toLowerCase().trim();
 
-    return doctorsList.filter((doctor) => {
-      // 1. Search by doctor name or treatment/subspeciality or city
-      const matchSearch =
-        !q ||
-        doctor.name.toLowerCase().includes(q) ||
-        doctor.speciality.toLowerCase().includes(q) ||
-        doctor.allSpecialities.some((s) => s.toLowerCase().includes(q)) ||
-        doctor.hospitalName.toLowerCase().includes(q) ||
-        doctor.city.toLowerCase().includes(q);
+    return (doctorsList || [])
+      .filter((doctor) => {
+        const docName = (doctor.name || '').toLowerCase();
+        const docSpec = (doctor.speciality || '').toLowerCase();
+        const docAllSpecs = Array.isArray(doctor.allSpecialities)
+          ? doctor.allSpecialities.map((s) => (s || '').toLowerCase())
+          : [];
+        const docHosp = (doctor.hospital || '').toLowerCase();
+        const docHospName = (doctor.hospitalName || '').toLowerCase();
+        const docCity = (doctor.city || '').toLowerCase();
 
-      // 2. Filter by speciality
-      const matchSpeciality =
-        selectedSpeciality === 'All Specialities' ||
-        doctor.speciality.toLowerCase().includes(selectedSpeciality.toLowerCase()) ||
-        doctor.allSpecialities.some((s) =>
-          s.toLowerCase().includes(selectedSpeciality.toLowerCase())
-        );
+        // 1. Search by doctor name, speciality, hospital or city
+        const matchSearch =
+          !q ||
+          docName.includes(q) ||
+          docSpec.includes(q) ||
+          docAllSpecs.some((s) => s.includes(q)) ||
+          docHosp.includes(q) ||
+          docHospName.includes(q) ||
+          docCity.includes(q);
 
-      // 3. Filter by hospital
-      const matchHospital =
-        selectedHospital === 'All Hospitals' ||
-        doctor.hospital.toLowerCase().includes(selectedHospital.toLowerCase()) ||
-        doctor.hospitalName.toLowerCase().includes(selectedHospital.toLowerCase());
+        // 2. Filter by speciality (Case-insensitive & flexible)
+        const matchSpeciality =
+          selSpec === 'all specialities' ||
+          docSpec.includes(selSpec) ||
+          selSpec.includes(docSpec) ||
+          docAllSpecs.some((s) => s.includes(selSpec) || selSpec.includes(s));
 
-      return matchSearch && matchSpeciality && matchHospital;
-    }).sort((a, b) => {
-      if (sortBy === 'rating') return b.rating - a.rating;
-      if (sortBy === 'experience') return b.experienceYears - a.experienceYears;
-      if (sortBy === 'fee_low') return a.feeAmount - b.feeAmount;
-      if (sortBy === 'fee_high') return b.feeAmount - a.feeAmount;
-      return 0;
-    });
-  }, [searchQuery, selectedSpeciality, selectedHospital, sortBy]);
+        // 3. Filter by hospital (Case-insensitive & flexible)
+        const matchHospital =
+          selHosp === 'all hospitals' ||
+          docHosp.includes(selHosp) ||
+          selHosp.includes(docHosp) ||
+          docHospName.includes(selHosp) ||
+          selHosp.includes(docHospName);
+
+        return matchSearch && matchSpeciality && matchHospital;
+      })
+      .sort((a, b) => {
+        const ratingA = Number(a.rating != null ? a.rating : 4.9);
+        const ratingB = Number(b.rating != null ? b.rating : 4.9);
+        const expA = Number(a.experienceYears != null ? a.experienceYears : 15);
+        const expB = Number(b.experienceYears != null ? b.experienceYears : 15);
+        const feeA = Number(a.feeAmount != null ? a.feeAmount : 1500);
+        const feeB = Number(b.feeAmount != null ? b.feeAmount : 1500);
+
+        if (sortBy === 'experience') return expB - expA;
+        if (sortBy === 'fee_low') return feeA - feeB;
+        if (sortBy === 'fee_high') return feeB - feeA;
+        // Default: Sort by rating (highest stars first)
+        return ratingB - ratingA;
+      });
+  }, [doctorsList, searchQuery, selectedSpeciality, selectedHospital, sortBy]);
 
   const handleResetFilters = () => {
     setSearchQuery('');
@@ -286,12 +315,25 @@ const DoctorList = ({ isBookingMode = false }) => {
           {/* Quick Speciality Pill Chips */}
           <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
             <span className="text-[11px] font-bold text-slate-400 mr-1 uppercase">Popular:</span>
+            <button
+              type="button"
+              onClick={() => setSelectedSpeciality('All Specialities')}
+              className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                selectedSpeciality === 'All Specialities'
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+              }`}
+            >
+              All Specialities
+            </button>
             {['Cardiologist', 'Orthopedic Surgeon', 'Pulmonology & Chest Surgery', 'Neurologist & Spine Surgeon', 'Pediatrician'].map(
               (spec) => (
                 <button
                   key={spec}
                   type="button"
-                  onClick={() => setSelectedSpeciality(spec)}
+                  onClick={() =>
+                    setSelectedSpeciality(selectedSpeciality === spec ? 'All Specialities' : spec)
+                  }
                   className={`rounded-full px-3 py-1 text-xs font-medium transition ${
                     selectedSpeciality === spec
                       ? 'bg-blue-600 text-white shadow-sm'

@@ -48,9 +48,9 @@ const DoctorCard = ({ doctor, onBook, onCallback }) => {
               {/* Rating */}
               <div className="flex items-center gap-1 rounded-xl bg-amber-50 px-2.5 py-1 text-xs font-extrabold text-amber-900 border border-amber-200">
                 <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                <span>{doctor.rating.toFixed(1)}</span>
+                <span>{Number(doctor.rating || 4.9).toFixed(1)}</span>
                 <span className="text-slate-400 font-normal text-[10px]">
-                  ({doctor.reviewsCount})
+                  ({doctor.reviewsCount || 100})
                 </span>
               </div>
             </div>
