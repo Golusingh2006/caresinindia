@@ -13,6 +13,7 @@ import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 
 import Container from '../../components/common/Container';
+import Loader from '../../components/common/Loader';
 import BookingModal from './BookingModal';
 import CallbackModal from './CallbackModal';
 import DoctorCard from './DoctorCard';
@@ -307,10 +308,11 @@ const DoctorList = ({ isBookingMode = false }) => {
         {/* Doctor Cards Grid */}
         <div className="mt-8">
           {loading ? (
-            <div className="py-20 flex flex-col items-center justify-center gap-3">
-              <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-              <p className="text-xs font-semibold text-slate-500">Loading verified doctors from database...</p>
-            </div>
+            <Loader
+              text="Loading verified doctors..."
+              subtext="Fetching live specialist profiles from MongoDB Atlas database..."
+              size="md"
+            />
           ) : filteredDoctors.length > 0 ? (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               {filteredDoctors.map((doctor) => (

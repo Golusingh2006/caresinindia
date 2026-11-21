@@ -22,6 +22,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import Container from '../../components/common/Container';
+import Loader from '../../components/common/Loader';
 import { usePatientReviews } from '../../services/dataService';
 
 const PetientReview = () => {
@@ -73,12 +74,11 @@ const PetientReview = () => {
 
   if (loading || !activeReview) {
     return (
-      <div className="min-h-screen bg-slate-50 py-16 flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-10 w-10 animate-spin rounded-full border-4 border-emerald-600 border-t-transparent" />
-          <p className="text-sm font-semibold text-slate-500">Loading patient review...</p>
-        </div>
-      </div>
+      <Loader
+        text="Loading patient review..."
+        subtext="Fetching treatment milestones and recovery story from MongoDB Atlas..."
+        size="lg"
+      />
     );
   }
 

@@ -7,6 +7,7 @@ import {
 import React, { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
+import Loader from '../../components/common/Loader';
 import { useHospitals } from '../../services/dataService';
 import BookingModal from '../doctor/BookingModal';
 import CallbackModal from '../doctor/CallbackModal';
@@ -65,10 +66,11 @@ const HospitalDetail = () => {
 
   if (loading && !hospital) {
     return (
-      <div className="mx-auto flex min-h-[60vh] max-w-3xl flex-col items-center justify-center px-4 py-16 text-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-blue-600 border-t-transparent mb-3" />
-        <p className="text-sm font-semibold text-slate-500">Loading hospital details...</p>
-      </div>
+      <Loader
+        text="Loading hospital profile..."
+        subtext="Retrieving facilities and expert doctors from MongoDB Atlas database..."
+        size="lg"
+      />
     );
   }
 

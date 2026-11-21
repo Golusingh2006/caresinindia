@@ -27,6 +27,7 @@ import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 
 import Container from '../../components/common/Container';
+import Loader from '../../components/common/Loader';
 import BookingModal from './BookingModal';
 import CallbackModal from './CallbackModal';
 import AppointmentCalendar from './AppointmentCalendar';
@@ -180,10 +181,11 @@ const DoctorProfile = () => {
 
   if (loading) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center gap-3">
-        <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-        <p className="text-xs font-semibold text-slate-500">Loading doctor profile from database...</p>
-      </div>
+      <Loader
+        text="Loading doctor profile..."
+        subtext="Retrieving verified qualifications and time slots from MongoDB Atlas..."
+        size="lg"
+      />
     );
   }
 

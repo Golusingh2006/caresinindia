@@ -10,6 +10,7 @@ import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import Container from '../../components/common/Container';
+import Loader from '../../components/common/Loader';
 import { useHospitals } from '../../services/dataService';
 import HospitalCard from './HospitalCard';
 import HospitalContactModal from './HospitalContactModal';
@@ -285,7 +286,13 @@ const HospitalList = () => {
 
         {/* Hospital Cards Grid */}
         <div className="mt-8">
-          {filteredHospitals.length > 0 ? (
+          {loading && hospitalsList.length === 0 ? (
+            <Loader
+              text="Loading verified hospitals..."
+              subtext="Connecting to MongoDB Atlas database..."
+              size="lg"
+            />
+          ) : filteredHospitals.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredHospitals.map((hospital) => (
                 <HospitalCard

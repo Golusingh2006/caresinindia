@@ -1,6 +1,7 @@
 import heroImage from '../../image/homePageImage/hero.png';
 import Container from '../../components/common/Container';
 import HomeBar from './HomeBar';
+import HomeDoctorsAndSpecialities from './HomeDoctorsAndSpecialities';
 import { Search } from 'lucide-react';
 import PatientStory from './PatientStory';
 import Blog from './Blog';
@@ -42,6 +43,7 @@ function HomePage() {
         </div>
       </section>
       <HomeBar/>
+      <HomeDoctorsAndSpecialities />
       <Container>
         <PatientStory/>
       </Container>

@@ -23,6 +23,7 @@ import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import Container from '../../components/common/Container';
+import Loader from '../../components/common/Loader';
 import { useDoctors, useHospitals, useSpecialities } from '../../services/dataService';
 import BookingModal from '../doctor/BookingModal';
 import CallbackModal from '../doctor/CallbackModal';
@@ -85,12 +86,11 @@ const SpecialistDetail = () => {
 
   if (loadingSpecialties && !specialty) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center bg-slate-50">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-10 w-10 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
-          <p className="text-sm font-semibold text-slate-500">Loading specialty details...</p>
-        </div>
-      </div>
+      <Loader
+        text="Loading specialty details..."
+        subtext="Fetching clinical overview and verified doctors from MongoDB Atlas..."
+        size="lg"
+      />
     );
   }
 

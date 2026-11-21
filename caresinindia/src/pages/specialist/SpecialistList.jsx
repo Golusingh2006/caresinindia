@@ -18,6 +18,7 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import Container from '../../components/common/Container';
+import Loader from '../../components/common/Loader';
 import { useSpecialities } from '../../services/dataService';
 import SpecialistCard from './SpecialistCard';
 import SpecialistIcon from './SpecialistIcon';
@@ -33,7 +34,7 @@ const DEFAULT_CATEGORIES = [
 ];
 
 const SpecialistList = () => {
-  const { specialities = [], columns = { 1: [], 2: [], 3: [], 4: [] }, categories = [] } = useSpecialities();
+  const { specialities = [], columns = { 1: [], 2: [], 3: [], 4: [] }, categories = [], loading } = useSpecialities();
   const specialtyCategories = categories.length ? categories : DEFAULT_CATEGORIES;
 
   const alphabets = useMemo(
@@ -226,7 +227,7 @@ const SpecialistList = () => {
         <div className="mt-6 flex items-center justify-between text-xs text-slate-500">
           <span>
             Showing <strong className="text-slate-900 font-bold">{filteredSpecialists.length}</strong> of{' '}
-            {ALL_SPECIALISTS.length} medical specialties
+            {specialities.length} medical specialties
           </span>
           {searchQuery && (
             <span>
@@ -235,8 +236,14 @@ const SpecialistList = () => {
           )}
         </div>
 
-        {/* View Mode: Card Grid View */}
-        {viewMode === 'grid' || hasActiveFilters ? (
+        {/* Loading State or Views */}
+        {loading && specialities.length === 0 ? (
+          <Loader
+            text="Loading medical specialties..."
+            subtext="Fetching clinical departments from MongoDB Atlas database..."
+            size="lg"
+          />
+        ) : viewMode === 'grid' || hasActiveFilters ? (
           filteredSpecialists.length > 0 ? (
             <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {filteredSpecialists.map((specialist) => (
