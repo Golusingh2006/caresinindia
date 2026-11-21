@@ -18,17 +18,29 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import Container from '../../components/common/Container';
-import {
-  ALL_SPECIALISTS,
-  SPECIALIST_COLUMNS,
-  SPECIALTY_CATEGORIES,
-} from '../../data/specialistsData';
+import { useSpecialities } from '../../services/dataService';
 import SpecialistCard from './SpecialistCard';
 import SpecialistIcon from './SpecialistIcon';
 
-const ALPHABETS = ['ALL', ...Array.from(new Set(ALL_SPECIALISTS.map((s) => s.name[0].toUpperCase()))).sort()];
+const DEFAULT_CATEGORIES = [
+  'All Specialties',
+  'Surgical & Medical',
+  'Medical Sciences',
+  'Diagnostics & Oncology',
+  'Diagnostics & Critical Care',
+  'Women & Child Care',
+  'Allied & Rehab',
+];
 
 const SpecialistList = () => {
+  const { specialities = [], columns = { 1: [], 2: [], 3: [], 4: [] }, categories = [] } = useSpecialities();
+  const specialtyCategories = categories.length ? categories : DEFAULT_CATEGORIES;
+
+  const alphabets = useMemo(
+    () => ['ALL', ...Array.from(new Set(specialities.map((s) => (s.name ? s.name[0].toUpperCase() : '')))).filter(Boolean).sort()],
+    [specialities]
+  );
+
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All Specialties');
   const [selectedLetter, setSelectedLetter] = useState('ALL');
@@ -38,15 +50,15 @@ const SpecialistList = () => {
   const filteredSpecialists = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
 
-    return ALL_SPECIALISTS.filter((item) => {
+    return specialities.filter((item) => {
       // 1. Search Query
       const matchSearch =
         !q ||
         item.name.toLowerCase().includes(q) ||
         item.shortDescription.toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q) ||
-        item.procedures.some((p) => p.toLowerCase().includes(q)) ||
-        item.conditions.some((c) => c.toLowerCase().includes(q));
+        item.procedures?.some((p) => p.toLowerCase().includes(q)) ||
+        item.conditions?.some((c) => c.toLowerCase().includes(q));
 
       // 2. Category Filter
       const matchCategory =
@@ -58,7 +70,7 @@ const SpecialistList = () => {
 
       return matchSearch && matchCategory && matchLetter;
     });
-  }, [searchQuery, selectedCategory, selectedLetter]);
+  }, [specialities, searchQuery, selectedCategory, selectedLetter]);
 
   const handleResetFilters = () => {
     setSearchQuery('');
@@ -134,7 +146,7 @@ const SpecialistList = () => {
           {/* Category Tabs */}
           <div className="flex items-center justify-between gap-4 overflow-x-auto pb-1 scrollbar-none">
             <div className="flex items-center gap-2">
-              {SPECIALTY_CATEGORIES.map((cat) => (
+              {specialtyCategories.map((cat) => (
                 <button
                   key={cat}
                   type="button"
@@ -182,7 +194,7 @@ const SpecialistList = () => {
           {/* A-Z Letter Filter Bar */}
           <div className="flex flex-wrap items-center gap-1 border-t border-slate-100 pt-3">
             <span className="text-xs font-semibold text-slate-500 mr-2">A-Z Index:</span>
-            {ALPHABETS.map((letter) => (
+            {alphabets.map((letter) => (
               <button
                 key={letter}
                 type="button"
@@ -264,7 +276,7 @@ const SpecialistList = () => {
                   <div className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-400 px-2.5">
                     Category Group {colIndex}
                   </div>
-                  {SPECIALIST_COLUMNS[colIndex].map((item) => (
+                  {(columns[colIndex] || []).map((item) => (
                     <Link
                       key={item.id}
                       to={`/specialities/${item.id}`}

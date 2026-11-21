@@ -7,12 +7,12 @@ import {
   Stethoscope,
   X,
 } from 'lucide-react';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import api from '../../services/api';
 
 import Container from '../../components/common/Container';
-import { DOCTORS_DATA, HOSPITALS_LIST, SPECIALITIES_LIST } from '../../data/doctorsData';
 import BookingModal from './BookingModal';
 import CallbackModal from './CallbackModal';
 import DoctorCard from './DoctorCard';
@@ -31,6 +31,54 @@ const DoctorList = ({ isBookingMode = false }) => {
   const [selectedHospital, setSelectedHospital] = useState(initialHospital);
   const [sortBy, setSortBy] = useState('rating'); // 'rating', 'experience', 'fee_low', 'fee_high'
 
+  // Live Doctors state from MongoDB via API
+  const [doctorsList, setDoctorsList] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  // Fetch doctors dynamically from MongoDB
+  useEffect(() => {
+    let isMounted = true;
+    const fetchDoctorsFromDb = async () => {
+      try {
+        setLoading(true);
+        const res = await api.get('/doctors');
+        if (isMounted && res.data?.success && Array.isArray(res.data.doctors)) {
+          setDoctorsList(res.data.doctors);
+        }
+      } catch (err) {
+        console.warn('Could not fetch doctors from API:', err.message);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+
+    fetchDoctorsFromDb();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Compute dynamic lists from live MongoDB data
+  const specialitiesList = useMemo(() => {
+    const set = new Set();
+    doctorsList.forEach((d) => {
+      if (d.speciality) set.add(d.speciality);
+      if (Array.isArray(d.allSpecialities)) {
+        d.allSpecialities.forEach((s) => set.add(s));
+      }
+    });
+    return ['All Specialities', ...Array.from(set).sort()];
+  }, [doctorsList]);
+
+  const hospitalsList = useMemo(() => {
+    const set = new Set();
+    doctorsList.forEach((d) => {
+      if (d.hospital) set.add(d.hospital);
+      if (d.hospitalName) set.add(d.hospitalName);
+    });
+    return ['All Hospitals', ...Array.from(set).sort()];
+  }, [doctorsList]);
+
   // Modals state
   const [bookingDoctor, setBookingDoctor] = useState(null);
   const [callbackDoctor, setCallbackDoctor] = useState(null);
@@ -47,7 +95,7 @@ const DoctorList = ({ isBookingMode = false }) => {
   const filteredDoctors = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
 
-    return DOCTORS_DATA.filter((doctor) => {
+    return doctorsList.filter((doctor) => {
       // 1. Search by doctor name or treatment/subspeciality or city
       const matchSearch =
         !q ||
@@ -167,7 +215,7 @@ const DoctorList = ({ isBookingMode = false }) => {
                   onChange={(e) => setSelectedSpeciality(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 text-xs font-semibold text-slate-800 transition focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                 >
-                  {SPECIALITIES_LIST.map((spec) => (
+                  {specialitiesList.map((spec) => (
                     <option key={spec} value={spec}>
                       {spec}
                     </option>
@@ -186,7 +234,7 @@ const DoctorList = ({ isBookingMode = false }) => {
                   onChange={(e) => setSelectedHospital(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 text-xs font-semibold text-slate-800 transition focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                 >
-                  {HOSPITALS_LIST.map((hosp) => (
+                  {hospitalsList.map((hosp) => (
                     <option key={hosp} value={hosp}>
                       {hosp}
                     </option>
@@ -258,11 +306,16 @@ const DoctorList = ({ isBookingMode = false }) => {
 
         {/* Doctor Cards Grid */}
         <div className="mt-8">
-          {filteredDoctors.length > 0 ? (
+          {loading ? (
+            <div className="py-20 flex flex-col items-center justify-center gap-3">
+              <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+              <p className="text-xs font-semibold text-slate-500">Loading verified doctors from database...</p>
+            </div>
+          ) : filteredDoctors.length > 0 ? (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               {filteredDoctors.map((doctor) => (
                 <DoctorCard
-                  key={doctor.id}
+                  key={doctor.id || doctor._id}
                   doctor={doctor}
                   onBook={handleBook}
                   onCallback={(doc) => setCallbackDoctor(doc)}

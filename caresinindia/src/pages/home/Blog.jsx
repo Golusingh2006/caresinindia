@@ -17,7 +17,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import Container from '../../components/common/Container';
-import { PATIENT_REVIEWS_DATA } from '../../data/patientReviewsData';
+import { usePatientReviews } from '../../services/dataService';
 
 const CATEGORIES = [
   'All Treatments',
@@ -33,6 +33,7 @@ const CATEGORIES = [
 
 const Blog = () => {
   const navigate = useNavigate();
+  const { reviews: storiesList } = usePatientReviews();
   const [selectedCategory, setSelectedCategory] = useState('All Treatments');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeModal, setActiveModal] = useState(null);
@@ -59,7 +60,7 @@ const Blog = () => {
   // Filter & Search stories
   const filteredStories = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    return PATIENT_REVIEWS_DATA.filter((item) => {
+    return (storiesList || []).filter((item) => {
       const matchCat =
         selectedCategory === 'All Treatments' || item.category === selectedCategory;
       if (!q) return matchCat;
@@ -72,7 +73,7 @@ const Blog = () => {
           item.category.toLowerCase().includes(q))
       );
     });
-  }, [selectedCategory, searchQuery]);
+  }, [storiesList, selectedCategory, searchQuery]);
 
   // Reset pagination on filter change
   useEffect(() => {

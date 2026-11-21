@@ -72,7 +72,7 @@ export default function Register() {
 
       if (response.data?.success) {
         setSuccessMessage(
-          response.data.message || "Registration Successful! Redirecting to login..."
+          response.data.message || "Registration Successful! Redirecting to your dashboard..."
         );
 
         if (response.data.token && response.data.user) {
@@ -82,8 +82,12 @@ export default function Register() {
         }
 
         setTimeout(() => {
-          navigate("/login");
-        }, 1500);
+          if (formData.role === "doctor") {
+            navigate("/provider/register");
+          } else {
+            navigate("/profile");
+          }
+        }, 1200);
       }
     } catch (error) {
       const msg =

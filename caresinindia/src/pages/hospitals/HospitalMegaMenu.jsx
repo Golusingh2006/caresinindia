@@ -2,21 +2,84 @@ import { ChevronRight } from 'lucide-react';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import { REGIONAL_HOSPITALS_TREE } from '../../data/hospitalsData';
+import { useHospitals } from '../../services/dataService';
+
+const DEFAULT_REGIONAL_TREE = {
+  'North India': {
+    Delhi: [
+      { id: 'fortis-cancer-institute-defence-colony', name: 'Fortis Cancer Institute, Defence Colony' },
+      { id: 'fortis-escorts-okhla-delhi', name: 'Fortis Escorts Heart Institute, Okhla' },
+      { id: 'fortis-vasant-kunj-delhi', name: 'Fortis Flt Lt Rajan Dhall Hospital, Vasant Kunj' },
+      { id: 'fortis-shalimar-bagh-delhi', name: 'Fortis Hospital, Shalimar Bagh, New Delhi' },
+      { id: 'fortis-la-femme-delhi', name: 'Fortis La Femme, Greater Kailash II, New Delhi' },
+    ],
+    Punjab: [
+      { id: 'fortis-hospital-mohali', name: 'Fortis Hospital, Mohali' },
+      { id: 'fortis-hospital-ludhiana', name: 'Fortis Hospital, Ludhiana' },
+      { id: 'fortis-escorts-amritsar', name: 'Fortis Escorts Hospital, Amritsar' },
+    ],
+    Haryana: [
+      { id: 'fortis-fmri-gurugram', name: 'Fortis Memorial Research Institute, Gurugram' },
+      { id: 'fortis-hospital-faridabad', name: 'Fortis Escorts Hospital, Faridabad' },
+      { id: 'fortis-hospital-manesar', name: 'Fortis Hospital, Manesar' },
+    ],
+    Rajasthan: [
+      { id: 'fortis-hospital-jaipur', name: 'Fortis Escorts Hospital, Jaipur' },
+    ],
+    'Uttar Pradesh': [
+      { id: 'fortis-hospital-noida', name: 'Fortis Hospital, Sector 62, Noida' },
+      { id: 'fortis-hospital-greater-noida', name: 'Fortis Hospital, Greater Noida' },
+    ],
+  },
+  'East India': {
+    'West Bengal': [
+      { id: 'fortis-anandapur-kolkata', name: 'Fortis Hospital, Anandapur, Kolkata' },
+      { id: 'fortis-medical-centre-kolkata', name: 'Fortis Medical Centre, Minto Park, Kolkata' },
+    ],
+    Odisha: [
+      { id: 'fortis-hospital-bhubaneswar', name: 'Fortis Hospital, Bhubaneswar' },
+    ],
+  },
+  'South India': {
+    Karnataka: [
+      { id: 'fortis-bannerghatta-bengaluru', name: 'Fortis Hospital, Bannerghatta Road, Bengaluru' },
+      { id: 'fortis-cunningham-bengaluru', name: 'Fortis Hospital, Cunningham Road, Bengaluru' },
+      { id: 'fortis-nagarbhavi-bengaluru', name: 'Fortis Hospital, Nagarbhavi, Bengaluru' },
+      { id: 'fortis-rajajinagar-bengaluru', name: 'Fortis Hospital, Rajajinagar, Bengaluru' },
+    ],
+    'Tamil Nadu': [
+      { id: 'fortis-malar-chennai', name: 'Fortis Malar Hospital, Adyar, Chennai' },
+      { id: 'fortis-arun-chennai', name: 'Fortis Hospital, Vadapalani, Chennai' },
+    ],
+  },
+  'West India': {
+    Maharashtra: [
+      { id: 'fortis-mulund-mumbai', name: 'Fortis Hospital, Mulund, Mumbai' },
+      { id: 'fortis-hiranandani-vashi', name: 'Fortis Hiranandani Hospital, Vashi, Navi Mumbai' },
+      { id: 'fortis-kalyan-mumbai', name: 'Fortis Hospital, Kalyan, Mumbai' },
+    ],
+  },
+};
 
 const HospitalMegaMenu = ({ onClose }) => {
-  const regions = Object.keys(REGIONAL_HOSPITALS_TREE);
+  const { metadata } = useHospitals();
+  const regionalTree =
+    metadata?.regionalHospitalsTree && Object.keys(metadata.regionalHospitalsTree).length > 0
+      ? metadata.regionalHospitalsTree
+      : DEFAULT_REGIONAL_TREE;
+
+  const regions = Object.keys(regionalTree);
   const [activeRegion, setActiveRegion] = useState(regions[0] || 'North India');
 
-  const states = Object.keys(REGIONAL_HOSPITALS_TREE[activeRegion] || {});
+  const states = Object.keys(regionalTree[activeRegion] || {});
   const [activeState, setActiveState] = useState(states[0] || 'Delhi');
 
   // If activeState is not in current activeRegion states, reset to first state
-  const currentStates = Object.keys(REGIONAL_HOSPITALS_TREE[activeRegion] || {});
+  const currentStates = Object.keys(regionalTree[activeRegion] || {});
   const safeState = currentStates.includes(activeState) ? activeState : currentStates[0];
 
   const currentHospitals =
-    (REGIONAL_HOSPITALS_TREE[activeRegion] && REGIONAL_HOSPITALS_TREE[activeRegion][safeState]) || [];
+    (regionalTree[activeRegion] && regionalTree[activeRegion][safeState]) || [];
 
   return (
     <div className="w-full md:w-[920px] lg:w-[1100px] xl:w-[1200px] max-w-[96vw] overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-2xl animate-fadeIn">
@@ -28,7 +91,7 @@ const HospitalMegaMenu = ({ onClose }) => {
             type="button"
             onClick={() => {
               setActiveRegion(region);
-              const firstState = Object.keys(REGIONAL_HOSPITALS_TREE[region] || {})[0];
+              const firstState = Object.keys(regionalTree[region] || {})[0];
               if (firstState) setActiveState(firstState);
             }}
             className={`pb-3 text-sm sm:text-base font-extrabold transition-colors relative ${

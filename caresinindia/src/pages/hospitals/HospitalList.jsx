@@ -10,18 +10,58 @@ import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import Container from '../../components/common/Container';
-import {
-  HOSPITAL_CHAINS,
-  HOSPITAL_STATES,
-  HOSPITAL_TOP_CITIES,
-  HOSPITAL_ZONES,
-  HOSPITALS_DATA,
-} from '../../data/hospitalsData';
+import { useHospitals } from '../../services/dataService';
 import HospitalCard from './HospitalCard';
 import HospitalContactModal from './HospitalContactModal';
 import HospitalMapModal from './HospitalMapModal';
 
+const DEFAULT_CHAINS = [
+  'All Networks',
+  'Fortis Healthcare',
+  'Apollo Hospital',
+  'Medanta - The Medicity',
+  'Max Super Speciality',
+  'Manipal Hospital',
+];
+const DEFAULT_STATES = [
+  'All States',
+  'Delhi',
+  'Punjab',
+  'Haryana',
+  'Rajasthan',
+  'Uttar Pradesh',
+  'West Bengal',
+  'Karnataka',
+  'Tamil Nadu',
+  'Maharashtra',
+];
+const DEFAULT_CITIES = [
+  'All Cities',
+  'New Delhi',
+  'Gurugram',
+  'Noida',
+  'Mohali',
+  'Jaipur',
+  'Kolkata',
+  'Bengaluru',
+  'Chennai',
+  'Mumbai',
+];
+
 const HospitalList = () => {
+  const { hospitals: hospitalsList, metadata, loading } = useHospitals();
+  const hospitalChains = metadata.hospitalChains?.length ? metadata.hospitalChains : DEFAULT_CHAINS;
+  const hospitalStates = metadata.hospitalStates?.length ? metadata.hospitalStates : DEFAULT_STATES;
+  const hospitalCities = metadata.hospitalTopCities?.length ? metadata.hospitalTopCities : DEFAULT_CITIES;
+
+  const hospitalZones = useMemo(() => [
+    { id: 'all', name: 'All India', count: hospitalsList.length },
+    { id: 'North', name: 'North India', count: hospitalsList.filter((h) => h.zone === 'North').length },
+    { id: 'East', name: 'East India', count: hospitalsList.filter((h) => h.zone === 'East').length },
+    { id: 'South', name: 'South India', count: hospitalsList.filter((h) => h.zone === 'South').length },
+    { id: 'West', name: 'West India', count: hospitalsList.filter((h) => h.zone === 'West').length },
+  ], [hospitalsList]);
+
   const [searchParams] = useSearchParams();
   const initialZone = searchParams.get('zone') || 'all';
 
@@ -39,7 +79,7 @@ const HospitalList = () => {
   const filteredHospitals = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
 
-    return HOSPITALS_DATA.filter((hospital) => {
+    return (hospitalsList || []).filter((hospital) => {
       // 1. Search Query
       const matchSearch =
         !q ||
@@ -66,7 +106,7 @@ const HospitalList = () => {
 
       return matchSearch && matchZone && matchState && matchCity && matchChain;
     });
-  }, [searchQuery, selectedZone, selectedState, selectedCity, selectedChain]);
+  }, [hospitalsList, searchQuery, selectedZone, selectedState, selectedCity, selectedChain]);
 
   const handleResetFilters = () => {
     setSearchQuery('');
@@ -141,7 +181,7 @@ const HospitalList = () => {
 
         {/* Zone Diversity Filter Tabs (North, East, South, West) */}
         <div className="mt-8 flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-          {HOSPITAL_ZONES.map((zone) => (
+          {hospitalZones.map((zone) => (
             <button
               key={zone.id}
               type="button"
@@ -178,7 +218,7 @@ const HospitalList = () => {
                   onChange={(e) => setSelectedState(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-[#e05638] focus:outline-none"
                 >
-                  {HOSPITAL_STATES.map((state, i) => (
+                  {hospitalStates.map((state, i) => (
                     <option key={i} value={state}>
                       {state}
                     </option>
@@ -196,7 +236,7 @@ const HospitalList = () => {
                   onChange={(e) => setSelectedCity(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-[#e05638] focus:outline-none"
                 >
-                  {HOSPITAL_TOP_CITIES.map((city, i) => (
+                  {hospitalCities.map((city, i) => (
                     <option key={i} value={city}>
                       {city}
                     </option>
@@ -214,7 +254,7 @@ const HospitalList = () => {
                   onChange={(e) => setSelectedChain(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-[#e05638] focus:outline-none"
                 >
-                  {HOSPITAL_CHAINS.map((chain, i) => (
+                  {hospitalChains.map((chain, i) => (
                     <option key={i} value={chain}>
                       {chain}
                     </option>

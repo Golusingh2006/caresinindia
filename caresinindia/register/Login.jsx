@@ -47,11 +47,17 @@ export default function TailwindLoginForm() {
           login(response.data.user, response.data.token);
         }
 
-        // Return user to the page they were trying to access before login, or default
-        const destination = location.state?.from?.pathname || "/";
+        // Role-based redirect: Doctors go to Doctor Dashboard by default, patients to their profile
+        const userRole = (response.data.user?.role || role || "").toLowerCase();
+        const defaultDestination =
+          userRole === "doctor" || userRole === "doctor/hospital"
+            ? "/doctor/dashboard"
+            : "/profile";
+        const destination = location.state?.from?.pathname || defaultDestination;
+
         setTimeout(() => {
           navigate(destination, { replace: true });
-        }, 1200);
+        }, 1000);
       }
     } catch (error) {
       const msg =

@@ -2,22 +2,23 @@ import { ChevronRight, Search, Sparkles, X } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import { ALL_SPECIALISTS, SPECIALIST_COLUMNS } from '../../data/specialistsData';
+import { useSpecialities } from '../../services/dataService';
 import SpecialistIcon from './SpecialistIcon';
 
 const SpecialistMegaMenu = ({ onClose }) => {
+  const { specialities = [], columns = { 1: [], 2: [], 3: [], 4: [] } } = useSpecialities();
   const [searchQuery, setSearchQuery] = useState('');
 
   const filteredSearchResults = useMemo(() => {
     if (!searchQuery.trim()) return null;
     const q = searchQuery.toLowerCase().trim();
-    return ALL_SPECIALISTS.filter(
+    return specialities.filter(
       (spec) =>
         spec.name.toLowerCase().includes(q) ||
         spec.shortDescription.toLowerCase().includes(q) ||
         spec.category.toLowerCase().includes(q)
     );
-  }, [searchQuery]);
+  }, [searchQuery, specialities]);
 
   return (
     <div className="w-full md:w-[920px] lg:w-[1140px] xl:w-[1240px] max-w-[96vw] overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl animate-fadeIn transition-all duration-200">
@@ -96,7 +97,7 @@ const SpecialistMegaMenu = ({ onClose }) => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 max-h-[540px] overflow-y-auto">
           {[1, 2, 3, 4].map((colIndex) => (
             <div key={colIndex} className="p-3 space-y-1">
-              {SPECIALIST_COLUMNS[colIndex].map((item) => (
+              {(columns[colIndex] || []).map((item) => (
                 <Link
                   key={item.id}
                   to={`/specialities/${item.id}`}

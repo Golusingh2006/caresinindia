@@ -23,9 +23,7 @@ import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import Container from '../../components/common/Container';
-import { DOCTORS_DATA } from '../../data/doctorsData';
-import { HOSPITALS_DATA } from '../../data/hospitalsData';
-import { ALL_SPECIALISTS, SPECIALIST_BY_ID } from '../../data/specialistsData';
+import { useDoctors, useHospitals, useSpecialities } from '../../services/dataService';
 import BookingModal from '../doctor/BookingModal';
 import CallbackModal from '../doctor/CallbackModal';
 import DoctorCard from '../doctor/DoctorCard';
@@ -35,8 +33,15 @@ const SpecialistDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
 
+  const { specialities, loading: loadingSpecialties } = useSpecialities();
+  const { doctors = [] } = useDoctors();
+  const { hospitals = [] } = useHospitals();
+
   // Find specialty details
-  const specialty = SPECIALIST_BY_ID[id] || ALL_SPECIALISTS.find((s) => s.id === id) || ALL_SPECIALISTS[0];
+  const specialty = useMemo(() => {
+    if (!specialities || specialities.length === 0) return null;
+    return specialities.find((s) => s.id === id) || specialities[0];
+  }, [specialities, id]);
 
   // Modals state
   const [bookingDoctor, setBookingDoctor] = useState(null);
@@ -45,12 +50,13 @@ const SpecialistDetail = () => {
 
   // Match doctors for this specialty
   const matchedDoctors = useMemo(() => {
-    const specName = specialty.name.toLowerCase();
-    const specId = specialty.id.toLowerCase();
+    if (!specialty) return doctors.slice(0, 3);
+    const specName = (specialty.name || '').toLowerCase();
+    const specId = (specialty.id || '').toLowerCase();
     const keywords = specName.split(' ').map((w) => w.toLowerCase());
 
-    const docs = DOCTORS_DATA.filter((doc) => {
-      const docSpec = doc.speciality.toLowerCase();
+    const docs = doctors.filter((doc) => {
+      const docSpec = (doc.speciality || '').toLowerCase();
       const allSpecs = doc.allSpecialities ? doc.allSpecialities.map((s) => s.toLowerCase()).join(' ') : '';
       return (
         docSpec.includes(specName) ||
@@ -61,20 +67,45 @@ const SpecialistDetail = () => {
     });
 
     // If no direct matches, return top verified doctors as recommended
-    return docs.length > 0 ? docs : DOCTORS_DATA.slice(0, 3);
-  }, [specialty]);
+    return docs.length > 0 ? docs : doctors.slice(0, 3);
+  }, [specialty, doctors]);
 
   // Match hospitals for this specialty
   const matchedHospitals = useMemo(() => {
-    return HOSPITALS_DATA.slice(0, 3);
-  }, []);
+    return hospitals.slice(0, 3);
+  }, [hospitals]);
 
   // Related Specialties in the same category
   const relatedSpecialties = useMemo(() => {
-    return ALL_SPECIALISTS.filter(
+    if (!specialty || !specialities) return [];
+    return specialities.filter(
       (s) => s.id !== specialty.id && s.category === specialty.category
     ).slice(0, 4);
-  }, [specialty]);
+  }, [specialty, specialities]);
+
+  if (loadingSpecialties && !specialty) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center bg-slate-50">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-10 w-10 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+          <p className="text-sm font-semibold text-slate-500">Loading specialty details...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!specialty) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center bg-slate-50 text-center px-4">
+        <div>
+          <h2 className="text-xl font-bold text-slate-800">Specialty Not Found</h2>
+          <Link to="/specialists" className="mt-4 inline-block text-blue-600 font-semibold underline">
+            Back to All Specialties
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full bg-slate-50/60 pb-16">

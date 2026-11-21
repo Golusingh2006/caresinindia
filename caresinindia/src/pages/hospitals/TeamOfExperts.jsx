@@ -5,25 +5,26 @@ import {
 import React, { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import { DOCTORS_DATA } from '../../data/doctorsData';
+import { useDoctors } from '../../services/dataService';
 
 const TeamOfExperts = ({
   hospital,
   onBookDoctor,
   onCallbackDoctor,
 }) => {
+  const { doctors = [] } = useDoctors();
   const scrollContainerRef = useRef(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
 
   // Match doctors for this hospital
   const matchedDoctors = useMemo(() => {
-    if (!hospital) return DOCTORS_DATA;
+    if (!hospital) return doctors;
 
     const hospitalGroupName = (hospital.group || '').toLowerCase();
     const hospitalFullName = (hospital.name || '').toLowerCase();
 
-    let directMatches = DOCTORS_DATA.filter((doc) => {
+    let directMatches = doctors.filter((doc) => {
       const docHosp = (doc.hospital || '').toLowerCase();
       const docHospName = (doc.hospitalName || '').toLowerCase();
       return (
@@ -34,7 +35,7 @@ const TeamOfExperts = ({
 
     if (directMatches.length < 4) {
       const specialtyKeywords = hospital.specialities || [];
-      const additionalDocs = DOCTORS_DATA.filter((doc) => {
+      const additionalDocs = doctors.filter((doc) => {
         const isAlreadyAdded = directMatches.some((d) => d.id === doc.id);
         if (isAlreadyAdded) return false;
         return specialtyKeywords.some((spec) =>
@@ -45,8 +46,8 @@ const TeamOfExperts = ({
       directMatches = [...directMatches, ...additionalDocs];
     }
 
-    return directMatches.length > 0 ? directMatches : DOCTORS_DATA;
-  }, [hospital]);
+    return directMatches.length > 0 ? directMatches : doctors;
+  }, [hospital, doctors]);
 
   const checkScrollPosition = () => {
     const container = scrollContainerRef.current;

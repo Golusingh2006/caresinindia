@@ -3,6 +3,8 @@ import { Route, Routes } from 'react-router-dom';
 import MainLayout from '../components/layout/MainLayout';
 import DoctorList from '../pages/doctor/DoctorList';
 import DoctorProfile from '../pages/doctor/DoctorProfile';
+import DoctorDashboard from '../pages/doctor/DoctorDashboard';
+import ProviderRegister from '../pages/provider/ProviderRegister';
 import Blog from '../pages/home/Blog';
 import HomePage from '../pages/home/HomePage';
 import PetientReview from '../pages/home/PetientReview';
@@ -51,7 +53,30 @@ function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={['doctor', 'doctor/hospital', 'admin']}>
             <MainLayout>
-              <PlaceholderPage title="Doctor Dashboard (Authorized Access Only)" />
+              <DoctorDashboard />
+            </MainLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Role-protected provider registration / profile onboarding */}
+      <Route
+        path="/provider/register"
+        element={
+          <ProtectedRoute allowedRoles={['doctor', 'doctor/hospital', 'admin']}>
+            <MainLayout>
+              <ProviderRegister />
+            </MainLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/provider/profile"
+        element={
+          <ProtectedRoute allowedRoles={['doctor', 'doctor/hospital', 'admin']}>
+            <MainLayout>
+              <ProviderRegister />
             </MainLayout>
           </ProtectedRoute>
         }
@@ -192,7 +217,7 @@ function AppRoutes() {
       <Route
         path="/book-appointment"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['patient', 'user', 'admin']}>
             <MainLayout>
               <DoctorList isBookingMode={true} />
             </MainLayout>

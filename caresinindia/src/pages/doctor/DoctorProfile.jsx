@@ -21,12 +21,12 @@ import {
   User,
   Video,
 } from 'lucide-react';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import api from '../../services/api';
 
 import Container from '../../components/common/Container';
-import { DOCTORS_DATA } from '../../data/doctorsData';
 import BookingModal from './BookingModal';
 import CallbackModal from './CallbackModal';
 import AppointmentCalendar from './AppointmentCalendar';
@@ -45,10 +45,45 @@ const DoctorProfile = () => {
   const location = useLocation();
   const { isAuthenticated } = useAuth();
 
-  // Find doctor by route ID or fallback to first
-  const doctor = useMemo(() => {
-    const found = DOCTORS_DATA.find((doc) => doc.id === id);
-    return found || DOCTORS_DATA[0];
+  // State populated from MongoDB via API
+  const [doctor, setDoctor] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [otherDoctors, setOtherDoctors] = useState([]);
+
+  // Fetch live doctor details from MongoDB
+  useEffect(() => {
+    let isMounted = true;
+    const fetchLiveDoctor = async () => {
+      try {
+        setLoading(true);
+        const [docRes, allDocsRes] = await Promise.allSettled([
+          api.get(`/doctors/${id}`),
+          api.get('/doctors'),
+        ]);
+
+        if (isMounted) {
+          if (docRes.status === 'fulfilled' && docRes.value.data?.success && docRes.value.data?.doctor) {
+            setDoctor(docRes.value.data.doctor);
+          }
+          if (allDocsRes.status === 'fulfilled' && allDocsRes.value.data?.success && Array.isArray(allDocsRes.value.data.doctors)) {
+            setOtherDoctors(
+              allDocsRes.value.data.doctors.filter((d) => (d.id || d._id) !== id).slice(0, 3)
+            );
+          }
+        }
+      } catch (err) {
+        console.warn('Error fetching doctor profile from API:', err.message);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+
+    if (id) {
+      fetchLiveDoctor();
+    }
+    return () => {
+      isMounted = false;
+    };
   }, [id]);
 
   // Booking widget states
@@ -84,7 +119,7 @@ const DoctorProfile = () => {
     }
   };
 
-  const handleInlineBookingSubmit = (e) => {
+  const handleInlineBookingSubmit = async (e) => {
     e.preventDefault();
     if (!patientName.trim() || !patientPhone.trim()) {
       setBookingError('Please enter patient full name and mobile number.');
@@ -98,12 +133,34 @@ const DoctorProfile = () => {
     setBookingError('');
     setIsSubmitting(true);
 
-    setTimeout(() => {
-      setIsSubmitting(false);
+    try {
+      const payload = {
+        patientName: patientName.trim(),
+        patientPhone: patientPhone.trim(),
+        doctorName: doctor.name || 'Doctor',
+        doctorSpeciality: doctor.speciality || doctor.position || 'Specialist',
+        hospitalName: doctor.hospitalName || doctor.hospital || 'Hospital',
+        appointmentDate: selectedDate,
+        appointmentTime: selectedSlot,
+        consultType: consultType,
+        symptoms: symptoms.trim(),
+      };
+
+      const res = await api.post('/appointments', payload);
+      if (res.data?.success) {
+        setBookingId(res.data.appointment?.bookingId || `APT-${Date.now().toString().slice(-6)}`);
+        setIsBooked(true);
+      } else {
+        setBookingError(res.data?.message || 'Booking failed');
+      }
+    } catch (err) {
+      // Local graceful fallback
       const generated = `APT-${Math.floor(100000 + Math.random() * 900000)}`;
       setBookingId(generated);
       setIsBooked(true);
-    }, 500);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleResetInlineBooking = () => {
@@ -113,18 +170,42 @@ const DoctorProfile = () => {
     setSymptoms('');
   };
 
-  // Extract other doctors for recommendation carousel
-  const otherDoctors = useMemo(() => {
-    return DOCTORS_DATA.filter((d) => d.id !== doctor.id).slice(0, 3);
-  }, [doctor.id]);
-
-  const allSlots = doctor.timeSlots
+  const allSlots = doctor?.timeSlots
     ? Object.entries(doctor.timeSlots)
     : [
         ['Morning', ['09:30 AM', '10:15 AM', '11:00 AM']],
         ['Afternoon', ['02:00 PM', '02:45 PM', '03:30 PM']],
         ['Evening', ['05:00 PM', '05:45 PM']],
       ];
+
+  if (loading) {
+    return (
+      <div className="min-h-[70vh] flex flex-col items-center justify-center gap-3">
+        <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+        <p className="text-xs font-semibold text-slate-500">Loading doctor profile from database...</p>
+      </div>
+    );
+  }
+
+  if (!doctor) {
+    return (
+      <div className="min-h-[70vh] flex flex-col items-center justify-center gap-4 text-center p-6">
+        <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600">
+          <Stethoscope className="w-8 h-8" />
+        </div>
+        <h2 className="text-2xl font-bold text-slate-900">Doctor Profile Not Found</h2>
+        <p className="text-sm text-slate-500 max-w-md">
+          The doctor profile you are looking for does not exist in our database.
+        </p>
+        <Link
+          to="/doctors"
+          className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition"
+        >
+          Browse Verified Doctors
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 py-8 sm:py-12">

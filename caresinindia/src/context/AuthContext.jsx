@@ -64,6 +64,15 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // Update user profile locally
+  const updateUser = (updatedData) => {
+    setUser((prev) => {
+      const merged = { ...prev, ...updatedData };
+      localStorage.setItem("user", JSON.stringify(merged));
+      return merged;
+    });
+  };
+
   // Logout handler
   const logout = async () => {
     try {
@@ -91,6 +100,7 @@ export const AuthProvider = ({ children }) => {
         loading,
         login,
         logout,
+        updateUser,
       }}
     >
       {children}

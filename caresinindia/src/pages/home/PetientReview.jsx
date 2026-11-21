@@ -22,29 +22,34 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import Container from '../../components/common/Container';
-import { PATIENT_REVIEWS_DATA } from '../../data/patientReviewsData';
+import { usePatientReviews } from '../../services/dataService';
 
 const PetientReview = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { reviews, loading } = usePatientReviews();
 
   // Find active patient by route ID or default to first/newest
   const activeReview = useMemo(() => {
+    if (!reviews || reviews.length === 0) return null;
     if (id) {
-      const found = PATIENT_REVIEWS_DATA.find((item) => String(item.id) === String(id));
+      const found = reviews.find((item) => String(item.id) === String(id));
       if (found) return found;
     }
-    return PATIENT_REVIEWS_DATA[0];
-  }, [id]);
+    return reviews[0];
+  }, [id, reviews]);
 
   const [copied, setCopied] = useState(false);
 
   // Scroll to top on patient switch
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [activeReview.id]);
+    if (activeReview?.id) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [activeReview?.id]);
 
   const handleShare = () => {
+    if (!activeReview) return;
     if (navigator.share) {
       navigator
         .share({
@@ -62,8 +67,20 @@ const PetientReview = () => {
 
   // Other patient reviews excluding active one
   const otherReviews = useMemo(() => {
-    return PATIENT_REVIEWS_DATA.filter((item) => item.id !== activeReview.id).slice(0, 4);
-  }, [activeReview.id]);
+    if (!reviews || !activeReview) return [];
+    return reviews.filter((item) => item.id !== activeReview.id).slice(0, 4);
+  }, [reviews, activeReview]);
+
+  if (loading || !activeReview) {
+    return (
+      <div className="min-h-screen bg-slate-50 py-16 flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-10 w-10 animate-spin rounded-full border-4 border-emerald-600 border-t-transparent" />
+          <p className="text-sm font-semibold text-slate-500">Loading patient review...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 py-8 sm:py-12">

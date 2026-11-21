@@ -11,13 +11,4 @@ export { default as HospitalProcedures } from './HospitalProcedures';
 export { default as HospitalSpecialitySlider } from './HospitalSpecialitySlider';
 export { default as TeamOfExperts } from './TeamOfExperts';
 
-export {
-  HOSPITAL_CHAINS,
-  HOSPITAL_STATES,
-  HOSPITAL_TOP_CITIES,
-  HOSPITAL_ZONES,
-  HOSPITALS_DATA,
-  REGIONAL_HOSPITALS_TREE,
-} from '../../data/hospitalsData';
-
 export { default } from './HospitalDetail';

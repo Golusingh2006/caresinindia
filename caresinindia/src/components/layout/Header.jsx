@@ -1,4 +1,4 @@
-import { ChevronDown, Menu, User, X } from 'lucide-react';
+import { Building2, ChevronDown, Menu, User, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 
@@ -128,6 +128,15 @@ function Header() {
                   )}
                 </Link>
 
+                {(role === 'doctor' || role === 'doctor/hospital') && (
+                  <Link
+                    to="/provider/register"
+                    className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition-colors"
+                  >
+                    Provider Setup
+                  </Link>
+                )}
+
                 <button
                   type="button"
                   onClick={logout}
@@ -154,9 +163,17 @@ function Header() {
               </>
             )}
 
-            <Link to="/book-appointment">
-              <Button>Book Appointment</Button>
-            </Link>
+            {role === 'doctor' || role === 'doctor/hospital' ? (
+              <Link to="/doctor/dashboard">
+                <Button className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/20">
+                  Doctor Dashboard
+                </Button>
+              </Link>
+            ) : (
+              <Link to="/book-appointment">
+                <Button>Book Appointment</Button>
+              </Link>
+            )}
           </div>
 
           {/* Mobile Menu Button */}
@@ -199,6 +216,16 @@ function Header() {
                       <User size={18} />
                       Profile
                     </Link>
+                    {(role === 'doctor' || role === 'doctor/hospital') && (
+                      <Link
+                        to="/provider/register"
+                        className="flex items-center gap-2 text-sm font-semibold text-indigo-600 hover:text-indigo-700"
+                        onClick={() => setIsMenuOpen(false)}
+                      >
+                        <Building2 size={18} />
+                        Provider Profile Setup
+                      </Link>
+                    )}
                     <button
                       type="button"
                       className="text-left text-sm font-semibold text-red-600 hover:text-red-700 py-1 cursor-pointer"
@@ -229,12 +256,23 @@ function Header() {
                   </>
                 )}
 
-                <Link
-                  to="/book-appointment"
-                  onClick={() => setIsMenuOpen(false)}
-                >
-                  <Button className="w-full">Book Appointment</Button>
-                </Link>
+                {role === 'doctor' || role === 'doctor/hospital' ? (
+                  <Link
+                    to="/doctor/dashboard"
+                    onClick={() => setIsMenuOpen(false)}
+                  >
+                    <Button className="w-full bg-indigo-600 hover:bg-indigo-700 text-white">
+                      Doctor Dashboard
+                    </Button>
+                  </Link>
+                ) : (
+                  <Link
+                    to="/book-appointment"
+                    onClick={() => setIsMenuOpen(false)}
+                  >
+                    <Button className="w-full">Book Appointment</Button>
+                  </Link>
+                )}
               </div>
             </nav>
           </div>

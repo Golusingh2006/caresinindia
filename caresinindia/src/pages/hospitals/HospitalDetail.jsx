@@ -7,7 +7,7 @@ import {
 import React, { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
-import { HOSPITALS_DATA } from '../../data/hospitalsData';
+import { useHospitals } from '../../services/dataService';
 import BookingModal from '../doctor/BookingModal';
 import CallbackModal from '../doctor/CallbackModal';
 import HeroSection from './HeroSection';
@@ -21,6 +21,7 @@ import TeamOfExperts from './TeamOfExperts';
 
 const HospitalDetail = () => {
   const { id } = useParams();
+  const { hospitals, loading } = useHospitals();
 
   // Modals state
   const [isCallModalOpen, setIsCallModalOpen] = useState(false);
@@ -30,16 +31,17 @@ const HospitalDetail = () => {
 
   // Retrieve hospital data by route id
   const hospital = useMemo(() => {
-    if (!id) return HOSPITALS_DATA[0];
+    if (!hospitals || hospitals.length === 0) return null;
+    if (!id) return hospitals[0];
 
     const targetId = id.toLowerCase().trim();
 
     // Exact ID match
-    let found = HOSPITALS_DATA.find((h) => h.id.toLowerCase() === targetId);
+    let found = hospitals.find((h) => h.id.toLowerCase() === targetId);
     if (found) return found;
 
     // Fuzzy match by slug, group or name
-    found = HOSPITALS_DATA.find((h) => {
+    found = hospitals.find((h) => {
       const hName = h.name.toLowerCase();
       const hShort = (h.shortName || '').toLowerCase();
       const hGroup = (h.group || '').toLowerCase();
@@ -51,8 +53,8 @@ const HospitalDetail = () => {
       );
     });
 
-    return found || HOSPITALS_DATA[0];
-  }, [id]);
+    return found || hospitals[0];
+  }, [id, hospitals]);
 
   const handleScrollToExperts = () => {
     const el = document.getElementById('team-of-experts');
@@ -60,6 +62,15 @@ const HospitalDetail = () => {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
+
+  if (loading && !hospital) {
+    return (
+      <div className="mx-auto flex min-h-[60vh] max-w-3xl flex-col items-center justify-center px-4 py-16 text-center">
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-blue-600 border-t-transparent mb-3" />
+        <p className="text-sm font-semibold text-slate-500">Loading hospital details...</p>
+      </div>
+    );
+  }
 
   if (!hospital) {
     return (
