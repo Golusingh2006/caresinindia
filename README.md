@@ -121,7 +121,7 @@ flowchart TD
 All hardcoded mock files in the codebase were completely replaced with live cloud queries against MongoDB Atlas.
 
 #### Underlying Logic & Implementation
-- **Zero Frontend Data**: The legacy `src/data` folder has been deleted. Every doctor, hospital, specialty, blog, review, and appointment is fetched live through REST endpoints.
+- ** Every doctor, hospital, specialty, blog, review, and appointment is fetched live through REST endpoints.
 - **Dynamic Options**: Filter dropdowns (e.g., specialities, hospital networks, cities) are calculated dynamically using `useMemo` from active database documents rather than hardcoded lists.
 - **Centralized Branded Loader**: When loading state is active, the centralized `<Loader />` component displays an animated pulsing logo and status indicator.
 
